@@ -35,11 +35,11 @@
   "quality_test": null,
   "paid_receipts": 0,
   "latest": {
-    "checked_at": "2026-11-28T21:42:59Z",
+    "checked_at": "2026-11-29T21:43:22Z",
     "mode": "dry-run",
     "reachable": true,
     "http_status": 402,
-    "latency_ms": 436,
+    "latency_ms": 336,
     "x402_challenge": true,
     "x402_version": 2,
     "advertised_price_usd": "0.001042",
@@ -51,17 +51,17 @@
     "payment_refused_reason": null,
     "error": null,
     "quality": null,
-    "raw_log": "results/raw/20261128T214257Z/plainchain-gas.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261128T214257Z/plainchain-gas.json"
+    "raw_log": "results/raw/20261129T214320Z/plainchain-gas.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261129T214320Z/plainchain-gas.json"
   },
   "history_summary": {
-    "checks": 37,
-    "reachable": 37,
-    "x402_challenge_ok": 37,
+    "checks": 38,
+    "reachable": 38,
+    "x402_challenge_ok": 38,
     "paid_checks": 0,
     "first_checked": "2026-10-27T14:53:17Z",
-    "last_checked": "2026-11-28T21:42:59Z",
-    "days_observed": 32,
+    "last_checked": "2026-11-29T21:43:22Z",
+    "days_observed": 33,
     "first_seen": "2026-10-27T14:53:17Z"
   }
 }
