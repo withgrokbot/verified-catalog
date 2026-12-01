@@ -26,6 +26,18 @@ def probe_timeout_s(env=None):
 
 TIMEOUT = probe_timeout_s()
 LANE_BUDGET_S = int(os.environ.get("CRAWL_LANE_BUDGET_S", "2400"))  # per host lane; the rest is "not probed this run"
+# Per-host candidate cap (default 1000): one host cannot monopolize listed_alts or the probe lanes.
+# Overflow is deferred as recheck and the kept set rotates each ISO week so the rest are sampled later.
+def _host_candidate_cap(env=None):
+    raw = str((os.environ if env is None else env).get("CRAWL_HOST_CANDIDATE_CAP", "1000")).strip()
+    try:
+        n = int(raw)
+    except ValueError:
+        return 1000
+    return n if n >= 0 else 1000
+HOST_CANDIDATE_CAP = _host_candidate_cap()
+HOST_CAP_REASON = "not probed this run (per-host candidate cap; next run)"
+LANE_BUDGET_REASON = "not probed this run (per-host time budget; next run)"
 CRAWL = os.environ.get("CRAWL_DIR", CRAWL)
 USDC = {"eip155:8453": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
         "eip155:84532": "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
@@ -198,6 +210,63 @@ def _alt_entry(a):
     if not isinstance(p, str) or not p.strip(): return None
     return {"network": net(a.get("network")), "pay_to": p.strip()}
 
+def host_of(c):
+    return (urlparse(c.get("norm") or c.get("url") or "").hostname or "").lower()
+
+def cap_rotate_key(rotate=None):
+    """ISO year-week used to rotate the per-host sample. A fixed (year, week) keeps the same subset."""
+    if rotate is None:
+        today = datetime.date.today()
+        rotate = today.isocalendar()[:2]
+    y, w = rotate
+    return f"{int(y)}-W{int(w):02d}"
+
+def cap_host_candidates(cands, cap=None, rotate=None):
+    """Keep at most `cap` candidates per host. The kept set is a deterministic hash sample, rotated each ISO week
+    so overflow URLs are deferred rather than permanently skipped. cap=0 means no cap (keep all)."""
+    cap = HOST_CANDIDATE_CAP if cap is None else int(cap)
+    key = cap_rotate_key(rotate)
+    by = collections.defaultdict(list)
+    for c in cands:
+        by[host_of(c)].append(c)
+    kept, deferred, per_host, capped = [], [], {}, 0
+    for h, rows in by.items():
+        rows = sorted(rows, key=lambda c: hashlib.sha1((key + "\n" + (c.get("norm") or c["url"])).encode()).hexdigest())
+        if cap > 0 and len(rows) > cap:
+            capped += 1
+            kept.extend(rows[:cap])
+            rest = rows[cap:]
+            deferred.extend(rest)
+            per_host[h] = {"listed": len(rows), "kept": cap, "deferred": len(rest)}
+        else:
+            kept.extend(rows)
+    stats = {"cap": cap, "rotate": key, "capped_hosts": capped, "kept": len(kept), "deferred": len(deferred), "hosts": per_host}
+    return kept, deferred, stats
+
+def compact_site_index(by_site):
+    """Unique (network, pay_to) rows per site so listed_alts is O(sites * wallets), not O(endpoints * accepts)."""
+    out = {}
+    for site, rows in by_site.items():
+        seen, compact = set(), []
+        for e in rows:
+            k = (e["network"], e["pay_to"] if str(e.get("network") or "").lower().startswith("solana") else str(e.get("pay_to") or "").lower())
+            if k in seen: continue
+            seen.add(k)
+            compact.append(e)
+        out[site] = compact
+    return out
+
+def deferred_receipt(c, reason, now=None):
+    ts = (now or datetime.datetime.now(datetime.timezone.utc)).isoformat(timespec="seconds").replace("+00:00", "Z")
+    n = c.get("norm") or norm_url(c["url"])
+    return dict(id=rid(n), url=c["url"], norm_url=n, also_listed_in=c.get("also") or [], verdict="recheck",
+                reason=reason, source_list=c.get("source_list"), check_type="self-checked",
+                method=c.get("method") or "GET", timestamp=ts)
+
+# filled by load_candidates so the crawl summary can report cap overflow without changing the return type
+LAST_HOST_CAP = {"cap": HOST_CANDIDATE_CAP, "rotate": None, "capped_hosts": 0, "kept": 0, "deferred": 0, "hosts": {}}
+LAST_HOST_CAP_DEFERRED = []
+
 def load_candidates():
     out = []
     by_url, by_site = collections.defaultdict(list), collections.defaultdict(list)  # 0.79.0 listed payTo alternatives
@@ -261,10 +330,15 @@ def load_candidates():
             if c["source_list"] != best[n]["source_list"] and c["source_list"] not in best[n]["also"]: best[n]["also"].append(c["source_list"])
             continue
         c["norm"] = n; c["also"] = []; best[n] = c
-    for n, c in best.items():
+    kept, deferred, stats = cap_host_candidates(list(best.values()))
+    LAST_HOST_CAP.clear(); LAST_HOST_CAP.update(stats)
+    LAST_HOST_CAP_DEFERRED.clear(); LAST_HOST_CAP_DEFERRED.extend(deferred)
+    by_site = compact_site_index(by_site)
+    for c in kept:
+        n = c["norm"]
         alts = listed_alts(n, c["listing"], by_url, by_site) if c["source_list"] in ("payai-bazaar", "cdp-bazaar") else None
         if alts: c["listed_alts"] = alts
-    return list(best.values())
+    return kept
 
 # 0.62.0 B1 scheme census: tag each endpoint's x402 scheme from its 402 accepts (stored on the receipt row as x402_scheme).
 SCHEME_TAGS = ("exact", "upto", "batch", "other", "unknown")
@@ -479,9 +553,7 @@ def run_lane(cands):
     for c in cands:
         t0 = time.monotonic()
         if t0 > t_lane:
-            out.append(dict(id=rid(c["norm"]), url=c["url"], norm_url=c["norm"], also_listed_in=c["also"], verdict="recheck",
-                            reason="not probed this run (per-host time budget; next run)", source_list=c["source_list"], check_type="self-checked",
-                            method=c["method"], timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")))
+            out.append(deferred_receipt(c, LANE_BUDGET_REASON))
             continue
         try: out.append(transient_guard(probe(c), PREV.get(rid(c["norm"]))))
         except Exception as e:  # never lose a candidate
@@ -493,6 +565,8 @@ def run_lane(cands):
 
 if __name__ == "__main__":
     cands = load_candidates()
+    cap_stats = dict(LAST_HOST_CAP)
+    cap_deferred = list(LAST_HOST_CAP_DEFERRED)
     limit = int(os.environ.get("CRAWL_LIMIT", "0") or 0)  # tests only
     if limit: cands = cands[:limit]
     by_host = collections.defaultdict(list)
@@ -503,6 +577,7 @@ if __name__ == "__main__":
         lanes += [cs[i::k] for i in range(k)]
     lanes.sort(key=len, reverse=True)  # biggest hosts start first
     print(f"candidates {len(cands)} hosts {len(by_host)} lanes {len(lanes)} biggest {len(lanes[0]) if lanes else 0}", flush=True)
+    print(f"host_cap cap={cap_stats.get('cap')} rotate={cap_stats.get('rotate')} capped_hosts={cap_stats.get('capped_hosts')} kept={cap_stats.get('kept')} deferred={cap_stats.get('deferred')}", flush=True)
     started = datetime.datetime.now(datetime.timezone.utc)
     stamp = started.strftime("%Y%m%dT%H%M%SZ")
     prev = open(os.path.join(ROOT, "latest.txt")).read().strip() if os.path.exists(os.path.join(ROOT, "latest.txt")) else ""
@@ -518,10 +593,18 @@ if __name__ == "__main__":
             f.flush()
             if len(recs) >= next_report:
                 print(f"progress {len(recs)}/{len(cands)} {datetime.datetime.now(datetime.timezone.utc).strftime('%H:%M:%SZ')}", flush=True); next_report += 5000
+        now = datetime.datetime.now(datetime.timezone.utc)
+        for c in cap_deferred:
+            r = deferred_receipt(c, HOST_CAP_REASON, now)
+            f.write(json.dumps(r) + "\n")
+            recs.append(r)
+        f.flush()
     os.replace(path + ".tmp", path)
     if prev and prev != os.path.basename(path):
         with open(os.path.join(ROOT, "previous.txt"), "w") as f: f.write(prev + "\n")
     with open(os.path.join(ROOT, "latest.txt"), "w") as f: f.write(os.path.basename(path) + "\n")
     took = (datetime.datetime.now(datetime.timezone.utc) - started).total_seconds()
     print(path, len(recs), f"{took:.0f}s", collections.Counter(r["verdict"] for r in recs), collections.Counter(r["source_list"] for r in recs),
-          "schemes", scheme_counts(recs))
+          "schemes", scheme_counts(recs),
+          f"host_cap_deferred={sum(1 for r in recs if r.get('reason') == HOST_CAP_REASON)}",
+          f"lane_budget_deferred={sum(1 for r in recs if r.get('reason') == LANE_BUDGET_REASON)}")
