@@ -214,10 +214,9 @@ def host_of(c):
     return (urlparse(c.get("norm") or c.get("url") or "").hostname or "").lower()
 
 def cap_rotate_key(rotate=None):
-    """ISO year-week used to rotate the per-host sample. A fixed (year, week) keeps the same subset."""
+    """UTC ISO year-week used to rotate the per-host sample. A fixed (year, week) keeps the same subset."""
     if rotate is None:
-        today = datetime.date.today()
-        rotate = today.isocalendar()[:2]
+        rotate = datetime.datetime.now(datetime.timezone.utc).isocalendar()[:2]
     y, w = rotate
     return f"{int(y)}-W{int(w):02d}"
 
