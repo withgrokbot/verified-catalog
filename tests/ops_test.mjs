@@ -220,6 +220,9 @@ test("failReason buckets + privacy: counters hold no IP, wallet, payload, tx has
   assert.equal(O.failReason("payment rejected: facilitator unreachable (verify)"), "facilitator_error");
   assert.equal(O.failReason("payment rejected: settlement failed: HTTP 502"), "facilitator_error");
   assert.equal(O.failReason("payment rejected: payTo does not match"), "other");
+  for (const m of ["payment header is empty", "payment header looks like raw JSON; send it as base64 (PAYMENT-SIGNATURE or X-PAYMENT)", "payment header is not valid base64 or base64url", "payment header decoded from base64 but is not JSON", "payment header JSON is not an x402 payment payload (missing payload field)"])
+    assert.equal(O.failReason(m), "bad_sig", m); // 0.80.1
+
   const t = setup();
   await t.call("POST", ER, { body: { url: "https://spot.target.fixture/x" }, headers: pay(OUTSIDE) });
   await t.call("GET", "/missing?wallet=" + OUTSIDE);

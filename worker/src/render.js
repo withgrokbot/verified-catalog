@@ -18,7 +18,7 @@
 // RENDER_SPIKE_FACTOR x its per-minute limit inside one minute is suspended automatically.
 import { assertSafeUrl, isBlockedIp, API_ORIGIN } from "./spotcheck.js";
 import { fixFor } from "./fix.js";
-import { cfg, checkPayload, decodePaymentHeader, verifyAndSettle, paymentRequirements, takeFree } from "./lib.js";
+import { cfg, checkPayload, decodePaymentHeader, paymentHeaderError, verifyAndSettle, paymentRequirements, takeFree } from "./lib.js";
 import { disposableDomains } from "./disposable-domains.js";
 import { billingOn, billingDocs, applyPlanEnd, hmacHex, timingSafeEqual } from "./billing.js";
 
@@ -623,7 +623,7 @@ async function serveCard(req, env, ctx, url, spec, opts, auth) {
   const need = (msg) => { const body = paymentRequired(c, resourceUrl, "card", msg); return J(body, 402, { "payment-required": b64(body) }); };
   if (!hdr) return need("Payment required");
   const payload = decodePaymentHeader(hdr);
-  if (!payload) return need("payment header is not valid base64 JSON x402 payload");
+  if (!payload) return need(paymentHeaderError(hdr));
   const bad = checkPayload(payload, c);
   if (bad) return need("payment rejected: " + bad);
   if (!env.RECEIPTS_DB) return J({ error: "payments are not configured on this deployment", charged: false }, 503);
@@ -709,7 +709,7 @@ export async function handleRender(req, env, ctx, url, kind, opts = {}) {
   const need = (msg) => { const body = paymentRequired(c, resourceUrl, kind, msg); return J(body, 402, { "payment-required": b64(body) }); };
   if (!hdr) return need("Payment required");
   const payload = decodePaymentHeader(hdr);
-  if (!payload) return need("payment header is not valid base64 JSON x402 payload");
+  if (!payload) return need(paymentHeaderError(hdr));
   const bad = checkPayload(payload, c);
   if (bad) return need("payment rejected: " + bad);
   // one render per payment: record the payment (hash of signature + nonce) BEFORE rendering; a reused payment is refused

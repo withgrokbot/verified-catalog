@@ -762,6 +762,25 @@ test("overnight-cos-pack: unpaid GET/POST return 402 with amount 9000000, payTo,
   assert.equal(health.version, VERSION);
 });
 
+test("overnight-cos-pack: HEAD + garbage X-PAYMENT is 402, never settled (0.80.1; x402lint P5)", async () => {
+  const e = packEnv();
+  facCalls.length = 0;
+  facMode = "ok";
+  const junk = await send(PACK, { method: "HEAD", envo: e, headers: { "x-payment": "not-a-payment!" } });
+  assert.equal(junk.status, 402);
+  assert.match(junk.body.error, /not valid base64 or base64url/);
+  const word = await send(PACK, { method: "HEAD", envo: e, headers: { "x-payment": "garbage" } });
+  assert.equal(word.status, 402);
+  assert.match(word.body.error, /decoded from base64 but is not JSON/);
+  assert.equal(facCalls.length, 0, "garbage must not reach the facilitator");
+  await new Promise((r) => setTimeout(r, 20)); // packFailPoint is fire-and-forget after the 402
+  const failed = e.points.filter((x) => x.blobs[12] === "payment-failed");
+  assert.equal(failed.length, 2);
+  assert.ok(failed.every((x) => x.blobs[14] === "" && x.blobs[15] === "pack"));
+  assert.match(failed.map((x) => x.blobs[16]).join("\n"), /not valid base64 or base64url/);
+  assert.match(failed.map((x) => x.blobs[16]).join("\n"), /decoded from base64 but is not JSON/);
+});
+
 test("overnight-cos-pack: paid path with mocked facilitator returns prompts+template+guide; wrong amount rejected", async () => {
   const e = packEnv();
   facCalls.length = 0;
@@ -2738,7 +2757,7 @@ test("0.36.0: Last checked line + last_checked field on /saves, /saves.json, /ba
   const { readFileSync } = await import("node:fs");
   const toml = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "worker", "wrangler.toml"), "utf8");
   assert.match(toml, /crons = \["\*\/20 \* \* \* \*", "17 10 \* \* \*", "23 6 \* \* 1", "41 3 \* \* \*"\]/);
-  assert.equal(VERSION, "0.80.0");
+  assert.equal(VERSION, "0.80.1");
 });
 
 // 0.37.0: response quality + seller reputation (additive only; verdicts and reason codes unchanged)
