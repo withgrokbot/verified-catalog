@@ -1,4 +1,4 @@
-"""scripts/weekly-crawl/crawl_probe.py: per-host candidate cap and ISO-week rotation of the kept sample.
+"""scripts/weekly-crawl/crawl_probe.py: per-host candidate cap and UTC ISO-week rotation of the kept sample.
 
 Run: python3 tests/host_candidate_cap_test.py   (stdlib only; no network; synthetic hosts)
 """
@@ -69,6 +69,31 @@ class CapHostCandidates(unittest.TestCase):
         # both weeks still keep a 7-url sample of the same host
         self.assertEqual(len(k1), 7)
         self.assertEqual(len(k2), 7)
+
+    def test_default_rotate_key_uses_utc_iso_week(self):
+        import datetime
+        from unittest import mock
+
+        # Sunday 19:30 in UTC-5 is already Monday 00:30 UTC, a new ISO week.
+        local_sunday = datetime.date(2026, 12, 27)  # 2026-W52
+        utc_monday = datetime.datetime(2026, 12, 28, 0, 30, tzinfo=datetime.timezone.utc)  # 2026-W53
+
+        class FakeDate(datetime.date):
+            @classmethod
+            def today(cls):
+                return local_sunday
+
+        class FakeDateTime(datetime.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                if tz is None:
+                    return datetime.datetime(2026, 12, 27, 19, 30)
+                return utc_monday.astimezone(tz)
+
+        with mock.patch.object(cp.datetime, "date", FakeDate), \
+             mock.patch.object(cp.datetime, "datetime", FakeDateTime):
+            self.assertEqual(cp.cap_rotate_key(), "2026-W53")
+            self.assertEqual(cp.cap_rotate_key((2026, 49)), "2026-W49")
 
     def test_deferred_receipt_shape(self):
         c = cand("https://rot.seller-fixture.dev/v1")
