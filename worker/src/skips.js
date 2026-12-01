@@ -174,8 +174,9 @@ export async function handleReceipts(url, env = {}) {
     r = { ...rest, reason: String(r.reason || "").replace(/0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44}/g, "<wallet>"), redacted: "wallets removed; the full crawl receipt is at the same URL without ?view=redacted" };
   }
   // 0.54.0: read-time freshness next to the stored receipt (the receipt fields themselves are unchanged)
-  // 0.66.2: days_observed / first_seen / last_checked. Term history (one row per run of identical terms) supplies
-  // every timestamp we stored for this endpoint; with no rows, the receipt's own timestamp is the one observation.
+  // 0.66.2: days_observed / first_seen / last_checked. Term history supplies first_seen / last_seen for each
+  // stored run of identical terms. Unchanged terms no longer bump per-row last_seen; this receipt's timestamp
+  // is merged in so last_checked is "when we last observed these terms" (this crawl, if this is the current receipt).
   const span = await termHistorySpan(env, r.url, observationSpan([r.timestamp]));
   return j({ service: SPOT_SERVICE_NAME, ...r, ...span, permalink: CANON_ORIGIN + "/v1/receipts/" + r.id, on_page: r.verdict === "skip" ? CANON_ORIGIN + "/v1/skips" : null, spot_check: spotHowTo(CANON_ORIGIN), freshness: freshnessFor(r.verdict, r.timestamp, termsMaxAgeHours(env)) });
 }
@@ -189,6 +190,9 @@ async function termHistorySpan(env, url, fallback) {
     const got = await db.prepare("SELECT first_seen, last_seen FROM term_history WHERE endpoint_key = ?").bind(key).all();
     const times = [];
     for (const row of (got && got.results) || []) times.push(row.first_seen, row.last_seen);
+    // Include the receipt's own timestamp so last_checked is not stuck at a stale stored last_seen.
+    if (fallback && fallback.last_checked) times.push(fallback.last_checked);
+    if (fallback && fallback.first_seen) times.push(fallback.first_seen);
     const span = observationSpan(times);
     return span.days_observed ? span : fallback;
   } catch (_) {

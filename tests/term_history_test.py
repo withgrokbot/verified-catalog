@@ -1,4 +1,4 @@
-"""scripts/weekly-crawl/term_history.py: change-only per-endpoint term history (migration 0019).
+"""scripts/weekly-crawl/term_history.py: change-only per-endpoint term history (migration 0019 + 0036 crawl marker).
 
 Run: python3 tests/term_history_test.py   (stdlib only; synthetic crawl records, in-memory SQLite, no network, no wrangler)
 """
@@ -70,15 +70,17 @@ class TermHistory(unittest.TestCase):
         self.assertEqual(same["days_observed"], 1)
         self.assertEqual(th.observed_span([])["days_observed"], 0)
 
-    def test_unchanged_terms_only_move_last_seen(self):
+    def test_unchanged_terms_write_nothing(self):
         d, o = db(), {}
         apply(d, o, crawl(rec(ts="2026-10-12T15:00:00Z")))
-        ins, bumps = apply(d, o, crawl(rec(ts="2026-10-19T15:00:00Z")))
-        self.assertEqual((len(ins), len(bumps)), (0, 1))
-        ins, bumps = apply(d, o, crawl(rec(ts="2026-10-26T15:00:00Z")))
+        ins, closes = apply(d, o, crawl(rec(ts="2026-10-19T15:00:00Z")))
+        self.assertEqual((len(ins), len(closes)), (0, 0))
+        ins, closes = apply(d, o, crawl(rec(ts="2026-10-26T15:00:00Z")))
+        self.assertEqual((len(ins), len(closes)), (0, 0))
         r = rows(d)
         self.assertEqual(len(r), 1)
-        self.assertEqual((r[0]["first_seen"], r[0]["last_seen"], r[0]["amount"], r[0]["pay_to"]), ("2026-10-12T15:00:00Z", "2026-10-26T15:00:00Z", "10000", SELLER.lower()))
+        # last_seen stays at first sighting; last_checked is derived from the current receipt / crawl marker
+        self.assertEqual((r[0]["first_seen"], r[0]["last_seen"], r[0]["amount"], r[0]["pay_to"]), ("2026-10-12T15:00:00Z", "2026-10-12T15:00:00Z", "10000", SELLER.lower()))
 
     def test_each_terms_field_change_appends_a_row(self):
         for field, val in (("amount", "20000"), ("pay_to", OTHER), ("network", "eip155:84532"), ("asset", "0x" + "cc" * 20)):
@@ -126,8 +128,8 @@ class TermHistory(unittest.TestCase):
         old = rec(ts="2026-10-12T00:00:00Z"); del old["amount_atomic"]
         d, o = db(), {}
         apply(d, o, crawl(old))
-        ins, bumps = apply(d, o, crawl(rec(ts="2026-10-19T00:00:00Z")))
-        self.assertEqual((len(ins), len(bumps)), (0, 1))
+        ins, closes = apply(d, o, crawl(rec(ts="2026-10-19T00:00:00Z")))
+        self.assertEqual((len(ins), len(closes)), (0, 0))
         odd = rec(ts="2026-10-26T00:00:00Z", amount=None); odd["amount_atomic"] = "1e4"
         self.assertIsNone(th.terms_of(odd)[2]["amount"])
 
@@ -156,7 +158,62 @@ class TermHistory(unittest.TestCase):
         b = crawl(rec(ts="2026-10-19T00:00:00Z"), rec(url=U1 + "2", ts="2026-10-19T00:00:00Z", amount="50000"))
         e = th.estimate([a, b])
         self.assertEqual(e["rows"], 3)
-        self.assertEqual([(r["new_rows"], r["last_seen_updates"]) for r in e["runs"]], [(2, 0), (1, 1)])
+        self.assertEqual([(r["new_rows"], r["closed_rows"], r["last_seen_updates"], r["marker"]) for r in e["runs"]], [(2, 0, 0, 1), (1, 0, 0, 1)])
+        # U1+2 changed immediately after its first sighting, so last_seen was already the previous ts (no close UPDATE)
+
+
+
+    def test_change_stamps_last_seen_from_previous_crawl(self):
+        # W1 insert, W2 unchanged (no bump), W3 change: close W1's row at W2's timestamp, not W1 and not W3.
+        d, o = db(), {}
+        w1, w2, w3 = crawl(rec(ts="2026-10-12T15:00:00Z")), crawl(rec(ts="2026-10-19T15:00:00Z")), crawl(rec(ts="2026-10-26T15:00:00Z", amount="20000"))
+        apply(d, o, w1)
+        apply(d, o, w2)
+        ins, closes = th.diff(o, th.observations(w3), previous_obs=th.observations(w2))
+        d.executescript("\n".join(th.sql_statements(ins, closes)))
+        self.assertEqual((len(ins), len(closes)), (1, 1))
+        r = rows(d)
+        self.assertEqual(len(r), 2)
+        self.assertEqual(r[0]["last_seen"], "2026-10-19T15:00:00Z")
+        self.assertEqual(r[1]["first_seen"], "2026-10-26T15:00:00Z")
+
+    def test_change_without_previous_leaves_stored_last_seen(self):
+        d, o = db(), {}
+        apply(d, o, crawl(rec(ts="2026-10-12T15:00:00Z")))
+        apply(d, o, crawl(rec(ts="2026-10-19T15:00:00Z")))  # unchanged, no bump
+        ins, closes = apply(d, o, crawl(rec(ts="2026-10-26T15:00:00Z", amount="20000")))
+        self.assertEqual((len(ins), len(closes)), (1, 0))
+        self.assertEqual(rows(d)[0]["last_seen"], "2026-10-12T15:00:00Z")
+
+    def test_marker_sql_is_one_row_and_does_not_go_backwards(self):
+        d = db()
+        d.executescript("\n".join(th.marker_sql("2026-10-19T15:00:00Z", 10)))
+        d.executescript("\n".join(th.marker_sql("2026-10-12T15:00:00Z", 99)))  # older: ignored
+        row = dict(d.execute("SELECT * FROM term_history_crawl WHERE id = 1").fetchone())
+        self.assertEqual((row["crawled_at"], row["observed"]), ("2026-10-19T15:00:00Z", 10))
+        d.executescript("\n".join(th.marker_sql("2026-10-26T15:00:00Z", 12)))
+        self.assertEqual(d.execute("SELECT crawled_at, observed FROM term_history_crawl").fetchone()[:], ("2026-10-26T15:00:00Z", 12))
+        self.assertEqual(d.execute("SELECT COUNT(*) FROM term_history_crawl").fetchone()[0], 1)
+
+    def test_migration_0036_additive(self):
+        body = open(os.path.join(ROOT, "worker", "migrations", "0036_term_history_crawl.sql")).read()
+        uncommented = "\n".join(l for l in body.splitlines() if not l.strip().startswith("--"))
+        import re
+        for bad in ("ALTER", "DROP", "UPDATE", "DELETE"):
+            self.assertIsNone(re.search(r"\b" + bad + r"\b", uncommented, re.I), bad)
+        self.assertIn("CREATE TABLE IF NOT EXISTS term_history_crawl", body)
+
+    def test_observed_span_plus_receipt_ts_answers_last_checked(self):
+        # How the API derives last_checked after we stop bumping last_seen.
+        row = {"first_seen": "2026-10-12T15:00:00Z", "last_seen": "2026-10-12T15:00:00Z"}
+        stored = th.observed_span([row])
+        self.assertEqual(stored["last_checked"], "2026-10-12T15:00:00Z")
+        derived = th.observed_span([row], keys=("first_seen", "last_seen"))
+        # receipt timestamp from this week's crawl
+        times = [derived["first_seen"], derived["last_checked"], "2026-12-01T15:32:11Z"]
+        # reuse observed_span by stuffing them into one record
+        got = th.observed_span([{"first_seen": times[0], "last_seen": times[2]}])
+        self.assertEqual(got, {"days_observed": 2, "first_seen": "2026-10-12T15:00:00Z", "last_checked": "2026-12-01T15:32:11Z"})
 
 
 
@@ -193,12 +250,12 @@ class SizeGuard(unittest.TestCase):
     def files_applied(self, calls): return [c for c in calls if "--file" in c]
 
     def test_remote_under_limit_writes(self):
-        calls = self.run_main(399_000_000, "--remote")
+        calls = self.run_main(999_000_000, "--remote")
         self.assertTrue(any(c == "d1 info RECEIPTS_DB --json" for c in calls))
         self.assertEqual(len(self.files_applied(calls)), 1)
 
     def test_remote_over_limit_skips_and_exits_0(self):
-        self.assertEqual(self.files_applied(self.run_main(401_000_000, "--remote")), [])
+        self.assertEqual(self.files_applied(self.run_main(1_001_000_000, "--remote")), [])
 
     def test_unreadable_size_writes_with_warning(self):
         import io, contextlib
@@ -208,9 +265,9 @@ class SizeGuard(unittest.TestCase):
         self.assertIn('"d1_size_guard": "unknown"', err.getvalue())
 
     def test_ceiling_configurable(self):
-        self.assertEqual(len(self.files_applied(self.run_main(450_000_000, "--remote", "--max-mb", "500"))), 1)
-        self.assertEqual(len(self.files_applied(self.run_main(450_000_000, "--remote", env_max="500"))), 1)
-        self.assertEqual(self.files_applied(self.run_main(450_000_000, "--remote", env_max="junk")), [])
+        self.assertEqual(len(self.files_applied(self.run_main(1_100_000_000, "--remote", "--max-mb", "1200"))), 1)
+        self.assertEqual(len(self.files_applied(self.run_main(1_100_000_000, "--remote", env_max="1200"))), 1)
+        self.assertEqual(self.files_applied(self.run_main(1_100_000_000, "--remote", env_max="junk")), [])
 
     def test_local_does_not_call_info(self):
         calls = self.run_main(999_000_000, "--local")

@@ -486,9 +486,9 @@ test("0.53.1 size guard: meta.size_after is read once per TTL, refreshed from ba
   assert.equal(await Z.d1Size(db, t + 3000), 130e6, "batch results refresh the cache for free");
   bytes.n = 450e6;
   assert.equal(await Z.d1Size(db, t + Z.SIZE_TTL_MS + 3000), 450e6, "re-read after the TTL");
-  assert.equal(Z.d1MaxBytes({}), 400e6);
+  assert.equal(Z.d1MaxBytes({}), 1000e6);
   assert.equal(Z.d1MaxBytes({ D1_SIZE_MAX_MB: "1000" }), 1000e6);
-  assert.equal(Z.d1MaxBytes({ D1_SIZE_MAX_MB: "junk" }), 400e6);
+  assert.equal(Z.d1MaxBytes({ D1_SIZE_MAX_MB: "junk" }), 1000e6);
   Z._resetD1Size();
   assert.equal(await Z.d1WriteAllowed({}, d1(), "x"), true, "the SQLite stub reports no size: allowed");
   Z._resetD1Size();
@@ -499,7 +499,7 @@ test("0.53.1 size guard: over D1_SIZE_MAX_MB the feed stops writing (one warning
   const s = setup();
   await seedCrawl(s.db, 20, T0);
   await F.buildSnapshot(s.env, new Date(T0 + 30 * H));
-  const bytes = { n: 401e6 };
+  const bytes = { n: 1001e6 };
   s.env.RECEIPTS_DB = sized(s.db, bytes);
   await addWatch(s.db, "wt-00000000000000e1", "https://guard.fixture-sellers.example/v1/search", true);
   const nObs = () => s.db.raw.prepare("SELECT COUNT(*) AS n FROM feed_observations WHERE src = 'w'").get().n;
@@ -512,10 +512,10 @@ test("0.53.1 size guard: over D1_SIZE_MAX_MB the feed stops writing (one warning
   assert.equal(nObs(), 0, "no feed observations while over the limit");
   assert.equal(s.db.raw.prepare("SELECT last_probe_at FROM watches WHERE id = 'wt-00000000000000e1'").get().last_probe_at, iso(T0 + 42 * H), "the watch itself still updates");
   assert.equal(logs.filter((l) => l.includes('"d1_size_guard":"over"')).length, 1, "one warning per TTL");
-  assert.match(logs.find((l) => l.includes("d1_size_guard")), /"writer":"feed_observations","size_mb":401,"max_mb":400/);
+  assert.match(logs.find((l) => l.includes("d1_size_guard")), /"writer":"feed_observations","size_mb":1001,"max_mb":1000/);
   for (const p of ["/v1/feed/manifest", "/v1/feed", "/v1/feed/drift", "/v1/feed/snapshot.json"]) assert.equal((await s.call(p)).status, 200, p);
   // a higher configured ceiling lets writes resume
-  s.env.D1_SIZE_MAX_MB = "500";
+  s.env.D1_SIZE_MAX_MB = "1100";
   await W.stepWatch(s.env, watchRow(s.db, "wt-00000000000000e1"), probeOf("30000"), new Date(T0 + 50 * H));
   assert.equal(nObs(), 1);
   Z._resetD1Size();

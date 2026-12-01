@@ -82,11 +82,12 @@ esac
 echo "crawl store: $CRAWL_STORE"
 [ "$KRC" = 3 ] && { echo "KV budget reached: rest deferred; rerun tomorrow (UTC) to finish, then deploy"; exit 3; }
 [ "$KRC" = 0 ] || { if [ "$CRAWL_STORE" = d1 ]; then echo "D1 upload failed (full wrangler stderr above)"; else echo "KV upload failed"; fi; exit 1; }
-# 5b) term history (migration 0019, D1 term_history): change-only rows per endpoint. Off unless TERM_HISTORY=1. 0.53.4: runs only
-#     after the crawl store upload succeeded (a failed upload no longer leaves term rows for an unpublished crawl). A failure
-#     here is logged and does not block the deploy.
+# 5b) term history (migration 0019 + 0036 marker, D1 term_history): change-only rows per endpoint; no per-row last_seen bumps.
+#     Off unless TERM_HISTORY=1. 0.53.4: runs only after the crawl store upload succeeded (a failed upload no longer leaves
+#     term rows for an unpublished crawl). A failure here is logged and does not block the deploy.
 if [ "${TERM_HISTORY:-0}" = "1" ]; then
-  python3 "$S/term_history.py" --remote --out "$TMP/term-history" "$R/$(cat "$R/latest.txt")" || echo "term history: FAILED (non-fatal)"
+  TH_PREV=""; if [ -f "$R/previous.txt" ] && [ -s "$R/previous.txt" ]; then TH_PREV="--previous $R/$(cat "$R/previous.txt")"; fi
+  python3 "$S/term_history.py" --remote --out "$TMP/term-history" $TH_PREV "$R/$(cat "$R/latest.txt")" || echo "term history: FAILED (non-fatal)"
 fi
 
 # 6) commit the data locally, re-check the tree is clean, deploy that commit, verify live (cache-busted)
@@ -118,7 +119,7 @@ fi
 # 8) PayAI free credits left (read-only estimate) + the one-line summary
 CRED=$(python3 "$S/payai_credits.py" | python3 -c "import json,sys;j=json.load(sys.stdin);print(f\"payai_credits_left~{j['payai_credits_left_est']} (~{j['settlements_left_at_rate_est']} Base settlements; {j['settlements_to_pay_to']} so far; PayAI stats 30d: {j.get('payai_stats_settlements_30d')})\")" || echo "payai_credits_left=unknown")
 # 9) almost-paid report (read-only Analytics Engine SQL; free answer -> paid 402 -> no payment within 15 min; repeats)
-ALMOST=$(cd "$APP" && CF_ACCOUNT_ID="${CF_ACCOUNT_ID:-aa4453a0042a949537d2fcae99590a5f}" python3 scripts/almost_paid.py --start "${ALMOST_START:-2026-10-05}" 2>&1) || ALMOST="almost_paid=unavailable (${ALMOST%%$'\n'*})"
+ALMOST=$(cd "$APP" && CF_ACCOUNT_ID="${CF_ACCOUNT_ID:-aa4453a0042a949537d2fcae99590a5f}" python3 scripts/almost_paid.py --start "${ALMOST_START:-2026-10-05T07:00:00}" 2>&1) || ALMOST="almost_paid=unavailable (${ALMOST%%$'\n'*})"
 echo "$ALMOST"
 ALMOST1=$(printf '%s\n' "$ALMOST" | head -1); ALMOST3=$(printf '%s\n' "$ALMOST" | sed -n 3p)
 # 10) verdict mix + per-host funnel (read-only Analytics Engine SQL; Worker 0.22.0+ blob19 verdict, blob20 host)
