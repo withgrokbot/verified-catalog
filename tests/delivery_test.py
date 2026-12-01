@@ -158,12 +158,12 @@ class SizeGuard(unittest.TestCase):
     def writes(self, calls): return [c for c in calls if "--file" in c]
 
     def test_remote_under_limit_writes(self):
-        calls = self.run_main(399_000_000, "--remote")
+        calls = self.run_main(999_000_000, "--remote")
         self.assertIn("d1 info RECEIPTS_DB --json", calls)
         self.assertEqual(len(self.writes(calls)), 1)
 
     def test_remote_over_limit_skips(self):
-        self.assertEqual(self.writes(self.run_main(401_000_000, "--remote")), [])
+        self.assertEqual(self.writes(self.run_main(1_001_000_000, "--remote")), [])
 
     def test_unreadable_size_writes_with_warning(self):
         import io, contextlib
@@ -173,8 +173,8 @@ class SizeGuard(unittest.TestCase):
         self.assertIn('"d1_size_guard": "unknown"', err.getvalue())
 
     def test_ceiling_configurable(self):
-        self.assertEqual(len(self.writes(self.run_main(450_000_000, "--remote", "--max-mb", "500"))), 1)
-        self.assertEqual(len(self.writes(self.run_main(450_000_000, "--remote", env_max="500"))), 1)
+        self.assertEqual(len(self.writes(self.run_main(1_100_000_000, "--remote", "--max-mb", "1200"))), 1)
+        self.assertEqual(len(self.writes(self.run_main(1_100_000_000, "--remote", env_max="1200"))), 1)
 
     def test_local_does_not_call_info(self):
         calls = self.run_main(999_000_000, "--local")

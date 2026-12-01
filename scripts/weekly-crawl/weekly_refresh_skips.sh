@@ -82,11 +82,12 @@ esac
 echo "crawl store: $CRAWL_STORE"
 [ "$KRC" = 3 ] && { echo "KV budget reached: rest deferred; rerun tomorrow (UTC) to finish, then deploy"; exit 3; }
 [ "$KRC" = 0 ] || { if [ "$CRAWL_STORE" = d1 ]; then echo "D1 upload failed (full wrangler stderr above)"; else echo "KV upload failed"; fi; exit 1; }
-# 5b) term history (migration 0019, D1 term_history): change-only rows per endpoint. Off unless TERM_HISTORY=1. 0.53.4: runs only
-#     after the crawl store upload succeeded (a failed upload no longer leaves term rows for an unpublished crawl). A failure
-#     here is logged and does not block the deploy.
+# 5b) term history (migration 0019 + 0036 marker, D1 term_history): change-only rows per endpoint; no per-row last_seen bumps.
+#     Off unless TERM_HISTORY=1. 0.53.4: runs only after the crawl store upload succeeded (a failed upload no longer leaves
+#     term rows for an unpublished crawl). A failure here is logged and does not block the deploy.
 if [ "${TERM_HISTORY:-0}" = "1" ]; then
-  python3 "$S/term_history.py" --remote --out "$TMP/term-history" "$R/$(cat "$R/latest.txt")" || echo "term history: FAILED (non-fatal)"
+  TH_PREV=""; if [ -f "$R/previous.txt" ] && [ -s "$R/previous.txt" ]; then TH_PREV="--previous $R/$(cat "$R/previous.txt")"; fi
+  python3 "$S/term_history.py" --remote --out "$TMP/term-history" $TH_PREV "$R/$(cat "$R/latest.txt")" || echo "term history: FAILED (non-fatal)"
 fi
 
 # 6) commit the data locally, re-check the tree is clean, deploy that commit, verify live (cache-busted)

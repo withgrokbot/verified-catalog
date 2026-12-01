@@ -6,7 +6,7 @@ no tx hash, no wallet). Re-running is a no-op (PK hkey + checked_at).
 
 Usage: python3 scripts/delivery_upload.py [--local|--remote] [--persist-to DIR] [--dry-run] [--history FILE] [--since ISO]
   --local (default) writes the wrangler dev local D1; --remote writes production D1 (owner OK only).
-  --remote checks the D1 size first (wrangler d1 info --json) and writes nothing over D1_SIZE_MAX_MB / --max-mb (400); unknown size = write + warn.
+  --remote checks the D1 size first (wrangler d1 info --json) and writes nothing over D1_SIZE_MAX_MB / --max-mb (1000); unknown size = write + warn.
 """
 import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -59,9 +59,9 @@ def _wrangler(args, check=True, capture=False):
     base = os.environ.get("DELIVERY_WRANGLER", "").split() or ["npx", "-y", "-p", "node@22", "-p", "wrangler@latest", "wrangler"]
     return subprocess.run([*base, *args], cwd=os.path.join(ROOT, "worker"), env=env, check=check, capture_output=capture, text=True)
 
-# D1 size guard (same rule as worker/src/d1size.js): over D1_SIZE_MAX_MB (default 400) this writer stops and warns.
+# D1 size guard (same rule as worker/src/d1size.js): over D1_SIZE_MAX_MB (default 1000) this writer stops and warns.
 # Size comes from `wrangler d1 info <db> --json` (database_size, bytes). If it cannot be read, writes go ahead with a warning (as in the Worker).
-D1_SIZE_MAX_MB_DEFAULT = 400
+D1_SIZE_MAX_MB_DEFAULT = 1000
 def d1_max_mb(cli=None):
     for v in (cli, os.environ.get("D1_SIZE_MAX_MB")):
         try:
@@ -90,7 +90,7 @@ def main(argv=None):
     g = ap.add_mutually_exclusive_group(); g.add_argument("--local", action="store_true"); g.add_argument("--remote", action="store_true")
     ap.add_argument("--persist-to"); ap.add_argument("--dry-run", action="store_true"); ap.add_argument("--since")
     ap.add_argument("--history", default=os.path.join(ROOT, "results", "history.jsonl"))
-    ap.add_argument("--max-mb", help="D1 size guard ceiling in MB (default D1_SIZE_MAX_MB or 400); --remote only")
+    ap.add_argument("--max-mb", help="D1 size guard ceiling in MB (default D1_SIZE_MAX_MB or 1000); --remote only")
     a = ap.parse_args(argv)
     rows = rows_from(open(a.history, encoding="utf-8"), a.since)
     stmts = sql(rows)

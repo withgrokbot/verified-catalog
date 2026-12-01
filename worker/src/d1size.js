@@ -1,10 +1,10 @@
 // 0.53.1 D1 size guard for growth-only writers (feed observations + feed snapshots). Once the database is over
-// D1_SIZE_MAX_MB (default 400), those writers stop and log one warning per cache period; every answer keeps working
+// D1_SIZE_MAX_MB (default 1000, 1 GB), those writers stop and log one warning per cache period; every answer keeps working
 // (reads are untouched, and the watch's own state update still runs).
 // Size source: D1Result.meta.size_after, which D1 returns on every query (run/batch) with the database size in bytes.
 // Cached per isolate for SIZE_TTL_MS; refreshed for free from any batch result we already have (noteD1Size), else by
 // one `SELECT 1` .run() at most once per TTL. No KV, no extra table. Size unknown (e.g. a local stub) = writes allowed.
-export const D1_SIZE_MAX_MB_DEFAULT = 400;
+export const D1_SIZE_MAX_MB_DEFAULT = 1000;
 export const SIZE_TTL_MS = 10 * 60 * 1000;
 let cache = { bytes: null, at: 0, warnedAt: 0 };
 export const _resetD1Size = () => { cache = { bytes: null, at: 0, warnedAt: 0 }; };
