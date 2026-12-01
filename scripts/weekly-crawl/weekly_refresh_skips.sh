@@ -119,7 +119,7 @@ fi
 # 8) PayAI free credits left (read-only estimate) + the one-line summary
 CRED=$(python3 "$S/payai_credits.py" | python3 -c "import json,sys;j=json.load(sys.stdin);print(f\"payai_credits_left~{j['payai_credits_left_est']} (~{j['settlements_left_at_rate_est']} Base settlements; {j['settlements_to_pay_to']} so far; PayAI stats 30d: {j.get('payai_stats_settlements_30d')})\")" || echo "payai_credits_left=unknown")
 # 9) almost-paid report (read-only Analytics Engine SQL; free answer -> paid 402 -> no payment within 15 min; repeats)
-ALMOST=$(cd "$APP" && CF_ACCOUNT_ID="${CF_ACCOUNT_ID:-aa4453a0042a949537d2fcae99590a5f}" python3 scripts/almost_paid.py --start "${ALMOST_START:-2026-10-05}" 2>&1) || ALMOST="almost_paid=unavailable (${ALMOST%%$'\n'*})"
+ALMOST=$(cd "$APP" && CF_ACCOUNT_ID="${CF_ACCOUNT_ID:-aa4453a0042a949537d2fcae99590a5f}" python3 scripts/almost_paid.py --start "${ALMOST_START:-2026-10-05T07:00:00}" 2>&1) || ALMOST="almost_paid=unavailable (${ALMOST%%$'\n'*})"
 echo "$ALMOST"
 ALMOST1=$(printf '%s\n' "$ALMOST" | head -1); ALMOST3=$(printf '%s\n' "$ALMOST" | sed -n 3p)
 # 10) verdict mix + per-host funnel (read-only Analytics Engine SQL; Worker 0.22.0+ blob19 verdict, blob20 host)
