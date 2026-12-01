@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import worker from "../worker/src/index.js";
 import { normUrl, receiptIdFor } from "../worker/src/skips.js";
 import { RECEIPTS_META } from "../worker/src/receipts-data.js";
-import { VERSION, listingFor, pickPayment, termsSha256, applyPayment, paymentObject, _resetCache, isoWeek, ipPrefix, saltPeriod, QuotaCounter, takeFree, quotaKey, PAYMENT_POLICY } from "../worker/src/lib.js";
+import { VERSION, pickPayment, termsSha256, applyPayment, paymentObject, _resetCache, isoWeek, ipPrefix, saltPeriod, QuotaCounter, takeFree, quotaKey, PAYMENT_POLICY } from "../worker/src/lib.js";
 import { paidCheckBlock } from "../worker/src/paidcheck.js";
 import { LANDING_EXAMPLES } from "../worker/src/landing.js";
 
@@ -90,11 +90,6 @@ globalThis.fetch = async (url, init = {}) => {
     return Response.json({ Answer: [{ type: 5, data: "cdn.example.fixture." }] });
   }
   // Spot-check probe targets (never expect payment headers)
-  if (u.startsWith("https://topagentx402.vercel.app/api/send-token")) {
-    // the live 402 seen in our 2026-10-07 crawl: Base mainnet, while the listing says Base Sepolia
-    const accepts = [{ scheme: "exact", network: "eip155:8453", amount: "1000", asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", payTo: "0xb1f64fc8689a17014Cf0748e8EeaD58C5457Ec74" }];
-    return new Response(JSON.stringify({ x402Version: 2, accepts }), { status: 402, headers: { "content-type": "application/json" } });
-  }
   if (u.startsWith("https://sol.target.fixture/")) {
     // 0.23.0 Solana fixtures (x402 v2 SVM shape: CAIP-2 network, mint as asset, extra.feePayer)
     const k = new URL(u).pathname.split("/")[1];
@@ -1203,17 +1198,21 @@ test("spot-check expected pay_to / network: mismatches are skip; our crawl's lis
   const bad = await send(base + "&pay_to=not%20a%20wallet", { envo: e });
   assert.equal(bad.status, 400);
   assert.equal(bad.body.field, "pay_to");
-  // Real /v1/skips case b5e13e8271: listed on Base Sepolia, live 402 asks for Base mainnet USDC.
-  // (Only while the weekly crawl still has this listing; the request-side checks above always run.)
-  if (!listingFor("https://topagentx402.vercel.app/api/send-token")) return;
-  const real = await send(SPOT + "?url=" + encodeURIComponent("https://topagentx402.vercel.app/api/send-token") + "&client=withgrokbot-selftest", { envo: e });
-  assert.equal(real.body.verdict, "skip");
-  assert.equal(real.body.reason, "network_mismatch");
-  assert.equal(real.body.expected_network, "eip155:84532");
-  assert.equal(real.body.expected_source, "listing");
-  assert.equal(real.body.claimed_price_usd, 0.001);
-  // free tier states it in plain words
-  const free = await send(SPOT + "?url=" + encodeURIComponent("https://topagentx402.vercel.app/api/send-token") + "&client=free-real-1", { envo: e });
+  // Crawl listing as the default expectation: a synthetic Base Sepolia listing in CRAWL_KV,
+  // while the fixture 402 (https://spot.target.fixture/*) is Base mainnet USDC. Independent of weekly crawl data.
+  const ext = "https://spot.target.fixture/sepolia-listing";
+  const id = await receiptIdFor(ext);
+  const rec = { id, url: ext, listed_pay_to: "0x" + "b1".repeat(20), listed_network: "eip155:84532", claimed_price_usd: 0.001, source_list: "cdp-bazaar", timestamp: "2026-10-07T00:00:00Z" };
+  const store = new Map([["c:" + id.slice(0, 2), JSON.stringify({ [id]: rec })]]);
+  const kv = { async get(k, o) { const v = store.get(k); return v == null ? null : o && o.type === "json" ? JSON.parse(v) : v; } };
+  const listedEnv = spotEnv({ CRAWL_KV: kv });
+  const listed = await send(SPOT + "?url=" + encodeURIComponent(ext) + "&client=withgrokbot-selftest", { envo: listedEnv });
+  assert.equal(listed.body.verdict, "skip");
+  assert.equal(listed.body.reason, "network_mismatch");
+  assert.equal(listed.body.expected_network, "eip155:84532");
+  assert.equal(listed.body.expected_source, "listing");
+  assert.equal(listed.body.claimed_price_usd, 0.001);
+  const free = await send(SPOT + "?url=" + encodeURIComponent(ext) + "&client=free-sepolia-1", { envo: listedEnv });
   assert.equal(free.body.access.tier, "free");
   assert.equal(free.body.reason, "listed $0.001, asks for payment on a different network than listed");
 });
