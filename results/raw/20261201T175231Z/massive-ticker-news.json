@@ -1,0 +1,93 @@
+{
+  "service_id": "massive-ticker-news",
+  "note": "Raw check log. Third-party response text is untrusted data; emails are redacted and the body is truncated.",
+  "request": {
+    "method": "GET",
+    "url": "https://agent.massive.com/v2/reference/news?limit=10&order=desc&sort=published_utc&ticker=AAPL",
+    "json_body": null,
+    "payment_header_sent": true,
+    "payment_header_name": "PAYMENT-SIGNATURE"
+  },
+  "response": {
+    "status": 402,
+    "latency_ms": 104,
+    "headers": {
+      "content-type": "application/json",
+      "payment-required": {
+        "decoded": {
+          "x402Version": 2,
+          "error": "Payment required",
+          "resource": {
+            "url": "https://agent.massive.com/v2/reference/news?limit=10&order=desc&sort=published_utc&ticker=AAPL",
+            "description": "Get the most recent news articles relating to a stock ticker symbol, including a summary of the article and a link to the original source. Can't find what you're looking for? POST feedback to /feedback, no charge.",
+            "mimeType": "application/json",
+            "serviceName": "Massive",
+            "tags": [
+              "news",
+              "articles",
+              "stocks"
+            ],
+            "iconUrl": "https://agent.massive.com/icon.png"
+          },
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "amount": "10000",
+              "payTo": "0x525f6dDcE9aF7a7179D7696aaBfCd5FCd15a21e6",
+              "maxTimeoutSeconds": 60,
+              "extra": {
+                "name": "USD Coin",
+                "version": "2"
+              }
+            }
+          ]
+        }
+      },
+      "date": "Tue, 01 Dec 2026 17:52:49 GMT",
+      "content-length": "96"
+    },
+    "body_bytes": 96,
+    "body_sha256": "0a32141aa8c76c645d9ddb3d0fd78adc0e2076ce57832aef40013d4d41c33d5c",
+    "body_excerpt": "{\"message\":\"See the PAYMENT-REQUIRED header for the payment terms.\",\"status\":\"PAYMENT_REQUIRED\"}"
+  },
+  "paid_response": {
+    "status": 200,
+    "latency_ms": 1690,
+    "headers": {
+      "content-length": "34161",
+      "content-type": "application/json",
+      "date": "Tue, 01 Dec 2026 17:52:50 GMT",
+      "payment-response": {
+        "decoded": {
+          "success": true,
+          "transaction": "0x2ecb0728fbe7707cad7165755df57894fdded0ff5f56512ad02d4de9bdb83cbe",
+          "network": "eip155:8453",
+          "payer": "0x37cfCC8a29e9ff9458902B29E31E42dc7B718674"
+        }
+      }
+    },
+    "body_bytes": 34161,
+    "body_sha256": "eaa4200e5082435d4dd2929ff2d87be813eac2358a4a845fb237730500b06c74",
+    "body_excerpt": "{\"results\":[{\"id\":\"bd2c394b391f6e09c05ecbb88e50b58c2a81d1c07484712d661f976f4ef47f17\",\"publisher\":{\"name\":\"The Motley Fool\",\"homepage_url\":\"https://www.fool.com/\",\"logo_url\":\"https://s3.massive.com/public/assets/news/logos/themotleyfool.svg\",\"favicon_url\":\"https://s3.massive.com/public/assets/news/favicons/themotleyfool.ico\"},\"title\":\"This December, Download the Dip With a Tech ETF That Costs Just 0.09%\",\"author\":\"Rick Munarriz\",\"published_utc\":\"2026-12-01T15:43:02Z\",\"article_url\":\"https://www.fool.com/investing/2026/12/01/this-december-download-the-dip-with-a-tech-etf-that-costs-just-0-09/?source=iedfolrf0000001\",\"tickers\":[\"VGT\",\"AAPL\",\"NVDA\",\"MSFT\"],\"image_url\":\"https://g.foolcdn.com/image/?url=https%3A%2F%2Fcdn.content.foolcdn.com%2Fimages%2F1umn9qeh%2Fproduction%2F8d981b9b41da1bd2cb967987e9631e19f2b5be2b-2944x1965.jpg&w=1200&op=resize\",\"description\":\"Vanguard Information Technology ETF (VGT) fell nearly 20% from its 52-week high after a rough November driven by AI-profitability doubts and rising borrowing costs. The article argues the fund's 0.09% expense ratio, roughly 23.89% average annual return over 10 years through Oct. 31, and diversified holdings of about 315 tech stocks make it attractive at a lower price. However, it warns that the fund is a one-sector bet and could stay volatile if the Federal Reserve raises rates. The author suggests buying in slices over several months rather than all at once.\",\"keywords\":[\"Vanguard Information Technology ETF\",\"VGT\",\"tech ETF\",\"expense ratio\",\"AI boom\",\"Federal Reserve\",\"interest rates\",\"Nasdaq correction\",\"dollar-cost averaging\",\"sector concentration\"],\"insights\":[{\"ticker\":\"VGT\",\"sentiment\":\"positive\",\"sentiment_reasoning\":\"The author sees the fund as a good, low-cost investment trading at a discount after its drop. He cites its very low 0.09% fee, strong 10-year average annual return of 23.89%, and broad holdings, while noting risks such as sector concentration and AI and Fed uncertainty.\"},{\"ticker\":\"AAPL\",\"sentiment\":\"neutral\",\"sentiment_reasoning\":\"Apple is mentioned only as the fund's largest holding at about 17.68% of assets, with no specific commentary on the company itself.\"},{\"ticker\":\"NVDA\",\"sentiment\":\"neutral\",\"sentiment_reasoning\":\"NVIDIA is mentioned only as the second-largest holding at about 16.92% of the fund, with no specific commentary on the company itself.\"},{\"ticker\":\"MSFT\",\"sentiment\":\"neutral\",\"sentiment_reasoning\":\"Microsoft is mentioned only as a top holding at about 12.19% of the fund, with no specific commentary on the company itself.\"}]},{\"id\":\"db2cdd98422f318c5a27f80c793fe2aa940c5f41a88d7094181920cb2d447c56\",\"publisher\":{\"name\":\"The Motley Fool\",\"homepage_url\":\"https://www.fool.com/\",\"logo_url\":\"https://s3.massive.com/public/assets/news/logos/themotleyfool.svg\",\"favicon_url\":\"https://s3.massive.com/public/assets/news/favicons/themotleyfool.ico\"},\"title\":\"With the Nasdaq in a Correction, This Tech ETF Is the One I'd Buy Now\",\"author\":\"Todd Shriber\",\"published_utc\":\"2026-12-01T14:45:02Z\",\"article_url\":\"https://www.fool.com/investing/2026/12/01/with-the-nasdaq-in-a-correction-this-tech-etf-is-the-one-id-buy-now/?source=iedfolrf0000001\",\"tickers\":[\"VGT\",\"QQQ\",\"NVDA\",\"AVGO\",\"AAPL\",\"MSFT\"],\"image_url\":\"https://g.foolcdn.com/image/?url=https%3A%2F%2Fcdn.content.foolcdn.com%2Fimages%2F1umn9qeh%2Fproduction%2F360cb2d5444186e19e5952bd077af5e9b54bb7df-5366x3120.jpg&w=1200&op=resize\",\"description\":\"The Nasdaq-100 and the Invesco QQQ Trust are in correction territory, down 11% over four weeks, amid anti-data center sentiment and controversy at Nvidia. The author argues the dip creates opportunity and recommends the Vanguard Information Technology ETF (VGT) for risk-tolerant, long-term investors. VGT holds about 315 stocks, removing stock-picking risk, charges a low 0.09% expense ratio, and has heavy exposure to AI leaders like Apple, Nvidia, and Microsoft, with Nvidia and Broadcom together making up nearly 22% of the fund. Although VGT fell 15.2% over the past month, the author sees attractive entry points in high-quality AI stocks.\",\"keywords\":[\"Nasdaq"
+  },
+  "quality": {
+    "result": "pass",
+    "reason": "all 10 items tag AAPL; newest 0.1 days old",
+    "observed": {
+      "items": 10,
+      "items_without_ticker": 0,
+      "newest": "2026-12-01T15:43:02Z",
+      "newest_age_days": 0.09
+    },
+    "expected": {},
+    "test": {
+      "input": "ticker=AAPL, newest first",
+      "pass_if": "every item tags AAPL; newest item at most 7 days old"
+    },
+    "graded_at": "2026-12-01T17:52:51Z"
+  },
+  "run_id": "20261201T175231Z",
+  "checked_at": "2026-12-01T17:52:49Z"
+}

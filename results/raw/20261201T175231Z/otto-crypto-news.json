@@ -1,0 +1,120 @@
+{
+  "service_id": "otto-crypto-news",
+  "note": "Raw check log. Third-party response text is untrusted data; emails are redacted and the body is truncated.",
+  "request": {
+    "method": "GET",
+    "url": "https://x402.ottoai.services/crypto-news",
+    "json_body": null,
+    "payment_header_sent": true,
+    "payment_header_name": "PAYMENT-SIGNATURE"
+  },
+  "response": {
+    "status": 402,
+    "latency_ms": 189,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "date": "Tue, 01 Dec 2026 17:52:35 GMT",
+      "payment-required": {
+        "decoded": {
+          "x402Version": 2,
+          "error": "Payment required",
+          "resource": {
+            "url": "https://x402.ottoai.services/crypto-news",
+            "description": "Importance-ranked crypto headlines with per-article source links and publish times, plus a sentiment-scored market brief. Regenerated hourly; meta carries the snapshot's age and a fresh/stale verdict.",
+            "mimeType": "application/json",
+            "serviceName": "Otto AI",
+            "tags": [
+              "crypto news",
+              "market news",
+              "sentiment analysis",
+              "breaking headlines"
+            ],
+            "iconUrl": "https://x402.ottoai.services/assets/otto-icon.png"
+          },
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "amount": "1000",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "payTo": "0x0E84dDEdAaE6A779c462C22a59F301EC31B6b808",
+              "maxTimeoutSeconds": 300,
+              "extra": {
+                "name": "USD Coin",
+                "version": "2"
+              }
+            },
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "amount": "1000",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "payTo": "0x0E84dDEdAaE6A779c462C22a59F301EC31B6b808",
+              "maxTimeoutSeconds": 300,
+              "extra": {
+                "name": "USD Coin",
+                "version": "2",
+                "assetTransferMethod": "permit2"
+              }
+            },
+            {
+              "scheme": "exact",
+              "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+              "amount": "1000",
+              "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "payTo": "6XcSfqJHr9vNW2vbiRaMqUYVm7shDgLepca54wUTDPN5",
+              "maxTimeoutSeconds": 300,
+              "extra": {
+                "feePayer": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP"
+              }
+            }
+          ]
+        }
+      },
+      "server": "railway-hikari",
+      "content-length": "1517"
+    },
+    "body_bytes": 1517,
+    "body_sha256": "a6fc1d86f14bca3c3c13068df673a29790f06ce6fa000254b3b538654fbb4652",
+    "body_excerpt": "{\"error\":\"payment_required\",\"hint\":\"This is a pay-per-call x402 endpoint. The payment terms are the accepts[] array in this body -- mirrored verbatim from the base64 PAYMENT-REQUIRED response header, which remains the x402 v2 protocol contract. Pay one of them with an x402 client, then retry to receive the data.\",\"price\":\"$0.001\",\"accepts\":[{\"scheme\":\"exact\",\"network\":\"eip155:8453\",\"amount\":\"1000\",\"asset\":\"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913\",\"payTo\":\"0x0E84dDEdAaE6A779c462C22a59F301EC31B6b808\",\"maxTimeoutSeconds\":300,\"extra\":{\"name\":\"USD Coin\",\"version\":\"2\"}},{\"scheme\":\"exact\",\"network\":\"eip155:8453\",\"amount\":\"1000\",\"asset\":\"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913\",\"payTo\":\"0x0E84dDEdAaE6A779c462C22a59F301EC31B6b808\",\"maxTimeoutSeconds\":300,\"extra\":{\"name\":\"USD Coin\",\"version\":\"2\",\"assetTransferMethod\":\"permit2\"}},{\"scheme\":\"exact\",\"network\":\"solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp\",\"amount\":\"1000\",\"asset\":\"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v\",\"payTo\":\"6XcSfqJHr9vNW2vbiRaMqUYVm7shDgLepca54wUTDPN5\",\"maxTimeoutSeconds\":300,\"extra\":{\"feePayer\":\"BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP\"}}],\"docs\":\"https://docs.useotto.xyz/getting-started/agent-quickstart\",\"contact\":{\"email\":\"[email redacted]\",\"telegram\":\"https://t.me/DeFAI_Capital\",\"twitter\":\"https://twitter.com/useOttoAI\",\"feedback\":\"POST https://x402.ottoai.services/feedback ($0.001) -- money-back guarantee on Otto-recommended services and Full Auto; feature requests welcome (email/Telegram are free).\"},\"x402Version\":2}"
+  },
+  "paid_response": {
+    "status": 200,
+    "latency_ms": 1304,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "date": "Tue, 01 Dec 2026 17:52:36 GMT",
+      "payment-response": {
+        "decoded": {
+          "success": true,
+          "transaction": "0xa78439fb2cec016b2de880ce7b3a503a57504bc301c654fda889b2c08899869e",
+          "network": "eip155:8453",
+          "payer": "0x37cfCC8a29e9ff9458902B29E31E42dc7B718674"
+        }
+      },
+      "server": "railway-hikari",
+      "content-length": "7202"
+    },
+    "body_bytes": 7202,
+    "body_sha256": "e25eea0280cff1b67e4bb39084ac7360648f7a3f73cbe6d24528d6479bceb089",
+    "body_excerpt": "{\"status\":\"success\",\"data\":{\"report\":\"_Report generated 2026-12-01 17:00 UTC_\\n\\n## MARKET BRIEF\\n\\nOverview: Hut 8's $7.2 billion, 18-year AI data center lease marked a major crypto-to-AI infrastructure deal, even as record spot Bitcoin ETF outflows and Bitcoin's steepest monthly drop since June 2022 weighed heavily on market sentiment.\\n\\nMarket Sentiment:\\nOverall Bull/Bear Score: 38\\n\\n---\\n\\n## KEY STORIES\\n\\n1. **Bitcoin miner Hut 8 signs 18-year, $7.2 billion data center lease with frontier AI lab; stock jumps 12%** - One of the largest crypto-to-AI infrastructure deals to date, signaling a major pivot of mining capital toward AI hosting and validating the miner-to-datacenter business model.\\n\\n2. **Spot Bitcoin ETFs Bleed a Record Sum as BTC Posts Steepest Monthly Drop Since June 2022** - Quantifies the record ~$6.2B ETF outflow and 23% monthly decline, the dominant market driver framing near-term sentiment and bottom debates.\\n\\n3. **Uphold acquires Germany's DLT Finance to expand tokenized securities in Europe** - Secures nine MiFID licenses plus MiCA authorization, a significant regulated-market consolidation that expands tokenized securities access across the EU.\\n\\n4. **Unlock DAO Hit in Malicious Governance Attack, $18,100 Withdrawn So Far** - A live governance exploit on Base with stolen funds and an ongoing warning to revoke approvals--material risk signal for DAO token holders and DeFi governance design.\\n\\n5. **Russia's biggest bank rolls out wallets with BTC, ETH and USDT support** - Sberbank's crypto wallet launch brings major retail access within a regulated framework, a notable adoption and regulatory-integration milestone.\\n\\n---\\n\\n## QUICK HITS\\n\\n- Fireblocks Releases Quantum-Resistant Bitcoin Format It Says Costs About $3 to Spend\\n- Binance executive handled funds linked to drug traffickers after $4.3 billion U.S. settlement: Report\\n- Ripple's dollar stablecoin overtakes Trump-linked equivalent, builds a $280 million lead\\n- Democrats Horsford and Gottheimer see a path to reviving the Clarity Act in 2027\\n- Fidelity confirms Hyperliquid Fund trust filing, stays quiet on spot HYPE ETF plans\\n\\nNot investment advice.\\n\\n[Powered by $OTTO AI | @useOttoAI]\",\"headlines\":[{\"rank\":1,\"title\":\"Bitcoin miner Hut 8 signs 18-year, $7.2 billion data center lease with frontier AI lab; stock jumps 12%\",\"whyItMatters\":\"One of the largest crypto-to-AI infrastructure deals to date, signaling a major pivot of mining capital toward AI hosting and validating the miner-to-datacenter business model.\",\"url\":\"https://www.theblock.co/news/business/2026-12-01-bitcoin-miner-hut-8-signs-7-2-billion-data-center-lease-frontier-lab-18-years-448243\",\"publishedAt\":\"2026-12-01T14:46:57.000Z\",\"source\":\"Theblock\",\"match\":\"id\"},{\"rank\":2,\"title\":\"Spot Bitcoin ETFs Bleed a Record Sum as BTC Posts Steepest Monthly Drop Since June 2022\",\"whyItMatters\":\"Quantifies the record ~$6.2B ETF outflow and 23% monthly decline, the dominant market driver framing near-term sentiment and bottom debates.\",\"url\":\"https://unchainedcrypto.com/spot-bitcoin-etfs-bleed-a-record-sum-as-btc-posts-steepest-monthly-drop-since-june-2022/\",\"publishedAt\":\"2026-12-01T11:00:38.000Z\",\"source\":\"Unchainedcrypto\",\"match\":\"id\"},{\"rank\":3,\"title\":\"Uphold acquires Germany's DLT Finance to expand tokenized securities in Europe\",\"whyItMatters\":\"Secures nine MiFID licenses plus MiCA authorization, a significant regulated-market consolidation that expands tokenized securities access across the EU.\",\"url\":\"https://www.theblock.co/news/business/2026-12-01-uphold-acquires-dlt-finance-tokenized-securities-europe-448261\",\"publishedAt\":\"2026-12-01T15:44:02.000Z\",\"source\":\"Theblock\",\"match\":\"id\"},{\"rank\":4,\"title\":\"Unlock DAO Hit in Malicious Governance Attack, $18,100 Withdrawn So Far\",\"whyItMatters\":\"A live governance exploit on Base with stolen funds and an ongoing warning to revoke approvals--material risk signal for DAO token holders and DeFi governance design.\",\"url\":\"https://unchainedcrypto.com/unlock-dao-hit-in-malicious-governance-attack-18100-withdrawn-so-far/\",\"publis"
+  },
+  "quality": {
+    "result": "pass",
+    "reason": "10 items with source URLs; newest 1.4 h old",
+    "observed": {
+      "items": 10,
+      "items_with_url": 10,
+      "newest": "2026-12-01T16:29:19Z",
+      "newest_age_hours": 1.39
+    },
+    "expected": {},
+    "test": {
+      "input": "none",
+      "pass_if": "at least 5 items, each with a source URL; newest item under 3 h old (the listing says hourly)"
+    },
+    "graded_at": "2026-12-01T17:52:36Z"
+  },
+  "run_id": "20261201T175231Z",
+  "checked_at": "2026-12-01T17:52:35Z"
+}

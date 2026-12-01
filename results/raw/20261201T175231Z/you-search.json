@@ -1,0 +1,93 @@
+{
+  "service_id": "you-search",
+  "note": "Raw check log. Third-party response text is untrusted data; emails are redacted and the body is truncated.",
+  "request": {
+    "method": "GET",
+    "url": "https://api.you.com/v1/search?count=10&query=x402+payment+protocol",
+    "json_body": null,
+    "payment_header_sent": true,
+    "payment_header_name": "PAYMENT-SIGNATURE"
+  },
+  "response": {
+    "status": 402,
+    "latency_ms": 84,
+    "headers": {
+      "date": "Tue, 01 Dec 2026 17:52:43 GMT",
+      "content-type": "application/problem+json",
+      "content-length": "139",
+      "server": "cloudflare",
+      "payment-required": {
+        "decoded": {
+          "x402Version": 2,
+          "error": "Payment required",
+          "resource": {
+            "url": "https://api.you.com/v1/search",
+            "description": "You.com Search API: real-time web search returning ranked results grouped by section (results.web, results.news), each with url, title and description; web results also carry snippets. Use when an agent needs fresh, citable web data (news, markets, company facts) to ground a decision. Query params: query (required), count 1-100 (default 10), livecrawl (web|news|all; fetches live page contents, charged per result), country, freshness. Paid per call in USDC.",
+            "mimeType": "application/json"
+          },
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "amount": "5000",
+              "payTo": "0xc327D0aEb5f65B514b193b5e5A95cC6F4060815f",
+              "maxTimeoutSeconds": 600,
+              "extra": {
+                "name": "USD Coin",
+                "version": "2"
+              }
+            },
+            {
+              "scheme": "exact",
+              "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+              "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "amount": "5000",
+              "payTo": "GBQ2FrH49gvKXu1zg7tguoLwaofn5S4NnuMs5JSYQ5GX",
+              "maxTimeoutSeconds": 600,
+              "extra": {
+                "feePayer": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "body_bytes": 139,
+    "body_sha256": "7ec2c83a376c9bbcd8b350122e738aea748943393b905c37066afad4c14ff4b1",
+    "body_excerpt": "{\"type\": \"https://paymentauth.org/problems/payment-required\", \"title\": \"Payment Required\", \"status\": 402, \"detail\": \"Payment is required.\"}"
+  },
+  "paid_response": {
+    "status": 200,
+    "latency_ms": 1334,
+    "headers": {
+      "date": "Tue, 01 Dec 2026 17:52:44 GMT",
+      "content-type": "application/json",
+      "server": "cloudflare",
+      "payment-response": {
+        "decoded": {
+          "success": true,
+          "transaction": "0x7eef714ef9c557f9aaf438f57f4f10dcb2187f481878cf8392b5dd31041e4af8",
+          "network": "eip155:8453"
+        }
+      }
+    },
+    "body_bytes": 19432,
+    "body_sha256": "252bb7b63cff6695aeec9a8e49a7bc24d3fd48ef3387c5126df17c14867d571a",
+    "body_excerpt": "{\"results\":{\"web\":[{\"url\":\"https://x402.org/\",\"title\":\"x402\",\"description\":\"It\u2019s designed for API monetization, agentic commerce, paywalled content, and any scenario where traditional payment methods are too slow or expensive. Yes, x402 is production-ready and has processed millions of transactions. The protocol is open-source and has been audited for security.\",\"thumbnail_url\":\"https://x402.org/wp-content/uploads/sites/10/2026/06/Untitled-design.png\",\"original_thumbnail_url\":\"https://x402.org/wp-content/uploads/sites/10/2026/06/Untitled-design.png\",\"favicon_url\":\"https://you.com/favicon?domain=x402.org&size=128\",\"snippets\":[\"x402 is the internet's payment standard. An open standard for internet-native payments that empowers agentic payments at scale. Build a more free and fair internet.\",\"Filling out a form is a human behavior that doesn\u2019t match the programmatic nature of the internet. It\u2019s time for an open, internet-native form of payments. Payments that are amazing for humans and AI agents. x402 is built-in to existing HTTP requests, with no additional communication required.\",\"The old way of doing payments is barely working for a human world, let alone an agentic future. x402 does in moments what existing systems can\u2019t do at all.\",\"x402 is an open, neutral standard for internet-native payments. It absolves the Internet\u2019s original sin by natively making payments possible between clients and servers, creating win-win economies that empower agentic payments at scale. x402 exists to build a more free and fair internet.\"]},{\"url\":\"https://github.com/x402-foundation/x402\",\"title\":\"GitHub - x402-foundation/x402: A payments protocol for the internet.\",\"description\":\"A payments protocol for the internet. Built on HTTP. - x402-foundation/x402\",\"thumbnail_url\":\"https://opengraph.githubassets.com/8c6d217b7481575b2778df0852ebceecb711041c8cfcfdcc5833e1d29b3fed21/x402-foundation/x402\",\"original_thumbnail_url\":\"https://opengraph.githubassets.com/8c6d217b7481575b2778df0852ebceecb711041c8cfcfdcc5833e1d29b3fed21/x402-foundation/x402\",\"page_age\":\"2026-10-30T18:13:55\",\"favicon_url\":\"https://you.com/favicon?domain=github.com&size=128\",\"snippets\":[\"Blockchains allow for a large number of flexible ways to move money. To help facilitate an expanding number of payment use cases, the x402 protocol is extensible to different ways of settling payments via its scheme field.\",\"The following outlines the flow of a payment using the x402 protocol.\",\"Network, token, and currency agnostic: we welcome contributions that add support for new networks (both crypto and fiat), signing standards, or schemes, so long as they meet our acceptance criteria laid out in CONTRIBUTING.md. x402 may extend support to fiat based networks, but will never deprioritize onchain payments in favor of fiat payments.\",\"Backwards Compatible: x402 will not deprecate support for any existing networks unless such removal is deemed necessary for the security of the standard. Whenever possible, x402 will aim for backwards compatibility for non-major version changes. Trust minimizing: all payment schemes must not allow for the facilitator or resource server to move funds, other than in accordance with client intentions\"]},{\"url\":\"https://www.x402.org/x402-whitepaper.pdf\",\"title\":\"x402: The Payment Protocol for Agentic Commerce\",\"description\":\"It is powered by onchain technology and digital currencies (primarily stablecoins like USDC) and provides a lightweight, secure, and instantaneous payment system that we hope can help accelerate the adoption of M2M payments and agentic commerce. The x402 protocol utilizes the long-reserved ...\",\"page_age\":\"2025-05-06T00:00:00\",\"favicon_url\":\"https://you.com/favicon?domain=www.x402.org&size=128\",\"snippets\":[\"It is powered by onchain technology and digital currencies (primarily stablecoins like USDC) and provides a lightweight, secure, and instantaneous payment system that we hope can help accelerate the adoption of M2M payments and agentic commerce. The x402 protocol utilizes the long-reserved HTTP 402 \u201dPayment Required\u201d status code to require a "
+  },
+  "quality": {
+    "result": "not_graded",
+    "reason": "facts only: On 2026-09-30 the endpoint answered our x402 payment with a second HTTP 402 asking to pay again by another method (Tempo), so nothing was delivered.",
+    "observed": {},
+    "expected": {},
+    "test": {
+      "input": "x402 payment protocol",
+      "pass_if": "at least 1 result URL on x402.org or github.com/coinbase/x402"
+    },
+    "facts_only": true,
+    "graded_at": "2026-12-01T17:52:44Z"
+  },
+  "run_id": "20261201T175231Z",
+  "checked_at": "2026-12-01T17:52:43Z"
+}
