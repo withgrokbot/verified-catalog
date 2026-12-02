@@ -36,11 +36,11 @@
   "quality_test": null,
   "paid_receipts": 0,
   "latest": {
-    "checked_at": "2026-12-01T04:40:16Z",
+    "checked_at": "2026-12-02T12:26:24Z",
     "mode": "dry-run",
     "reachable": true,
     "http_status": 402,
-    "latency_ms": 325,
+    "latency_ms": 598,
     "x402_challenge": true,
     "x402_version": 2,
     "advertised_price_usd": "0.008",
@@ -52,17 +52,17 @@
     "payment_refused_reason": null,
     "error": null,
     "quality": null,
-    "raw_log": "results/raw/20261201T044014Z/x402-data-api-gate-swap.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261201T044014Z/x402-data-api-gate-swap.json"
+    "raw_log": "results/raw/20261202T122621Z/x402-data-api-gate-swap.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261202T122621Z/x402-data-api-gate-swap.json"
   },
   "history_summary": {
-    "checks": 39,
-    "reachable": 39,
-    "x402_challenge_ok": 39,
+    "checks": 40,
+    "reachable": 40,
+    "x402_challenge_ok": 40,
     "paid_checks": 0,
     "first_checked": "2026-10-27T14:53:18Z",
-    "last_checked": "2026-12-01T04:40:16Z",
-    "days_observed": 34,
+    "last_checked": "2026-12-02T12:26:24Z",
+    "days_observed": 35,
     "first_seen": "2026-10-27T14:53:18Z"
   }
 }
