@@ -1,7 +1,7 @@
 // 0.58.5: the shared page chrome for the new human pages (receipts now, docs pages next): the homepage stylesheet
 // (HOME_CSS), the same sticky header with the logo and nav, the mobile menu and the near-black footer as /pricing.
 // /pricing and the homepage keep their own copies of this markup, so nothing they serve changes.
-import { HOME_CSS } from "./home.js";
+import { HOME_CSS, OG_IMAGE, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "./home.js";
 
 export const LOGO = "/brand/logo-light.png";
 export const GH_REPO = "https://github.com/withgrokbot/verified-catalog";
@@ -40,9 +40,9 @@ export function footerHtml(fp = {}) {
 <div class="wrap">
 <div class="footer-grid">
 <div class="footer-brand"><a class="brand" href="/" aria-label="402xAgent home"><span class="footer-logo-chip"><img src="${LOGO}" alt="402xAgent" width="49" height="40"></span></a><p>Verification for the x402 economy. Ask before your agent pays, and keep the receipt.</p></div>
-<div><h4>Products</h4><ul><li><a href="${L.check}">402xAgent Check</a></li>${fp.endpointReport ? `<li><a href="${L.report}">Endpoint Report</a></li>` : ""}<li><a href="${L.status}">Payment Status</a></li>${fp.watchtower ? `<li><a href="${L.watch}">Watchtower</a></li>` : ""}<li><a href="${L.facil}">Facilitator Check</a></li><li><a href="${L.hosted}">Hosted Mode</a></li>${audit}</ul></div>
-<div><h4>Resources</h4><ul><li><a href="/docs">Docs</a></li><li><a href="/blog">Blog</a></li><li><a href="/v1/receipts">Receipts</a></li><li><a href="/anchors">Anchors</a></li><li><a href="/pricing">Pricing</a></li><li><a href="${GH_GUARD}">GitHub</a></li><li><a href="${NPM_GUARD}">npm: x402-spotcheck</a></li></ul></div>
-<div><h4>Company</h4><ul><li><a href="/health">Status</a></li><li><a href="${GH_REPO}/issues">Contact</a></li><li><a href="https://x.com/402xAgent">X @402xAgent</a></li><li><a href="/rules">Verdict rules</a></li></ul></div>
+<div><p class="footer-heading">Products</p><ul><li><a href="${L.check}">402xAgent Check</a></li>${fp.endpointReport ? `<li><a href="${L.report}">Endpoint Report</a></li>` : ""}<li><a href="${L.status}">Payment Status</a></li>${fp.watchtower ? `<li><a href="${L.watch}">Watchtower</a></li>` : ""}<li><a href="${L.facil}">Facilitator Check</a></li><li><a href="${L.hosted}">Hosted Mode</a></li>${audit}</ul></div>
+<div><p class="footer-heading">Resources</p><ul><li><a href="/docs">Docs</a></li><li><a href="/blog">Blog</a></li><li><a href="/v1/receipts">Receipts</a></li><li><a href="/anchors">Anchors</a></li><li><a href="/pricing">Pricing</a></li><li><a href="${GH_GUARD}">GitHub</a></li><li><a href="${NPM_GUARD}">npm: x402-spotcheck</a></li></ul></div>
+<div><p class="footer-heading">Company</p><ul><li><a href="/status">Status</a></li><li><a href="${GH_REPO}/issues">Contact</a></li><li><a href="https://x.com/402xAgent">X @402xAgent</a></li><li><a href="/rules">Verdict rules</a></li></ul></div>
 </div>
 <div class="footer-bottom"><span>402xAgent — verification for the x402 economy.</span><span>402xagent.com · Probes never pay the target</span></div>
 </div>
@@ -68,7 +68,14 @@ ${o.alternate ? `<link rel="alternate" type="application/json" href="${esc(o.alt
 <meta property="og:title" content="${esc(o.title)}">
 <meta property="og:description" content="${esc(o.desc)}">
 <meta property="og:url" content="${esc(o.canonical)}">
-<meta property="og:image" content="https://402xagent.com${LOGO}">
+<meta property="og:image" content="https://402xagent.com${OG_IMAGE}">
+<meta property="og:image:alt" content="402xAgent: ask before your agent pays">
+<meta property="og:image:width" content="${OG_IMAGE_WIDTH}">
+<meta property="og:image:height" content="${OG_IMAGE_HEIGHT}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@402xAgent">
+<meta name="twitter:creator" content="@402xAgent">
+<meta name="twitter:image" content="https://402xagent.com${OG_IMAGE}">
 <style>${HOME_CSS}${CHROME_CSS}${o.css || ""}</style>
 </head>
 <body>

@@ -1,6 +1,7 @@
 // 0.62.0: (1) paid-check upsell block + one-line note on free results and receipt pages, (2) receipt edge cache + per-client
 // limit (receiptguard.js), (3) B1 scheme census in the weekly crawl. Snapshots: with SNAP_KEEP_0620=1 the only differences
 // from the 0.58.9 fixture are the intended ones; without it (every older snapshot test) nothing differs.
+import { RECEIPT_HTML_KEY, SKIPS_HTML_KEY } from "./helpers/machine_snapshot.mjs";
 import { readFixture } from "./helpers/crawl_fixtures.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -60,21 +61,23 @@ const diffKeys = (a, b) => Object.keys(a).filter((k) => JSON.stringify(a[k]) !==
 test("snapshot vs 0.58.9: machine surfaces change only in the paid_check block (free answer, examples) and the two UI scripts", () => {
   const want = readFixture("machine_0.58.9", "snapshot.json");
   const kept = snap(null, true);
-  assert.deepEqual(diffKeys(want, snap(null, false)), [], "nothing else changed");
+  assert.deepEqual(diffKeys(want, snap(null, false)).filter((k) => !RECEIPT_HTML_KEY.test(k) && !SKIPS_HTML_KEY.test(k)), [], "nothing else changed");
   const changed = diffKeys(want, kept);
   assert.ok(changed.length > 0);
   const ok = /^(POST https:\/\/[^/ ]+\/v1\/products\/endpoint-spot-check \{"url"|GET https:\/\/[^/ ]+\/(openapi\.json|v1\/products\/endpoint-spot-check(\/docs|\?url=\S+)|home\.js|docs\/try-it\.js) \[[a-z]+\]$)/;
-  assert.deepEqual(changed.filter((k) => !ok.test(k)), [], "only the intended surfaces");
+  assert.deepEqual(changed.filter((k) => !ok.test(k) && !RECEIPT_HTML_KEY.test(k) && !SKIPS_HTML_KEY.test(k)), [], "only the intended surfaces");
   for (const k of changed) assert.deepEqual({ ...kept[k], sha256: 0, headers: { ...kept[k].headers, "content-length": 0 } }, { ...want[k], sha256: 0, headers: { ...want[k].headers, "content-length": 0 } }, "status + headers unchanged: " + k);
 });
 
 test("snapshot vs 0.58.9: receipt routes change only by Cache-Control / x-receipt-cache on receipt ids and the note on receipt pages", () => {
   const want = readFixture("machine_0.58.9", "receipts.json");
   const kept = snap("--receipts", true);
-  assert.deepEqual(diffKeys(want, snap("--receipts", false)), [], "nothing else changed");
+  assert.deepEqual(diffKeys(want, snap("--receipts", false)).filter((k) => !RECEIPT_HTML_KEY.test(k)), [], "nothing else changed");
   const changed = diffKeys(want, kept);
-  assert.deepEqual(changed.filter((k) => !/^GET https:\/\/[^/ ]+\/v1\/receipts\/(sc-[0-9a-f]{16}|ps-[0-9a-f]{16}|er-[0-9a-f]{16}|eb-[0-9a-f]{16}|[0-9a-f]{10})(\?view=redacted)? \[[a-z]+\]$/.test(k)), [], "receipt ids only");
-  for (const k of changed) {
+  const idKey = /^GET https:\/\/[^/ ]+\/v1\/receipts\/(sc-[0-9a-f]{16}|ps-[0-9a-f]{16}|er-[0-9a-f]{16}|eb-[0-9a-f]{16}|[0-9a-f]{10})(\?view=redacted)? \[[a-z]+\]$/;
+  assert.deepEqual(changed.filter((k) => !RECEIPT_HTML_KEY.test(k) && !idKey.test(k)), [], "receipt ids only");
+  for (const k of changed.filter((k) => idKey.test(k))) {
+    if (/\[(html|htmljson)\]$/.test(k)) { assert.equal(kept[k].status, want[k].status, k); continue; } // browser HTML may also differ in shared chrome
     const a = { ...want[k].headers }, b = { ...kept[k].headers };
     const u = new URL(k.split(" ")[1]);
     if (!u.search) { assert.equal(b["x-receipt-cache"], "miss", k); assert.equal(b["cache-control"], receiptCacheControl(u.pathname), k); }
