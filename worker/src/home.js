@@ -14,6 +14,11 @@ export const HOME_CSP = DOCS_CSP;
 export const HOME_REF = DOCS_TRYIT_REF; // the existing site ref (own-ref list in recent.js, almost_paid.py): same quota, same counting
 export const HOME_STATS_MAX_AGE_DAYS = 14; // the crawl is weekly; older numbers are hidden, never shown stale
 export const HOME_VERDICT_ROWS = 6;
+export const HOME_PREVIEW_SKIPS = 5;
+export const HOME_AUDIENCE = "A pre-payment check for agents that pay x402 (HTTP 402) APIs.";
+export const OG_IMAGE = "/og.png";
+export const OG_IMAGE_WIDTH = "1200";
+export const OG_IMAGE_HEIGHT = "630";
 const LOGO = "/brand/logo-light.png";
 const GH_REPO = "https://github.com/withgrokbot/verified-catalog";
 const GH_GUARD = "https://github.com/withgrokbot/x402-spotcheck";
@@ -22,7 +27,7 @@ const ONE_LINER = "const pay = wrapFetchWithPayment(spotCheckFetch(fetch), clien
 // 0.67.0: the trust line names the offline verifier. Snapshot helpers swap these back so older homepage fixtures stay stable.
 export const HOME_TRUST_BEFORE_0670 = `<strong>Receipts verifiable offline</strong><p>Live-check receipts are ed25519-signed and the public keys are published, so anyone can verify one without calling us.</p>`;
 export const HOME_TRUST_0670 = `<strong>Verify our receipts without calling us</strong><p>Signed live-check receipts carry a <code>kid</code> and an Ed25519 signature. Keys are published at <a href="/.well-known/402xagent-keys.json">/.well-known/402xagent-keys.json</a> and pinned in <a href="/verify">/verify</a>. Stored crawl receipts are unsigned.</p>`;
-export const HOME_STACK_0670 = `<p class="stack-note">A payee guard such as INAM is a separate project. Nest it inside <code>spotCheckFetch</code>, then pay last. <a href="/docs#payee-guard">Composition</a>.</p>`;
+export const HOME_STACK_0670 = `<p class="stack-note">A payee guard (a separate library, such as INAM, that can block payments to listed payees) is a separate project. Nest it inside <code>spotCheckFetch</code>, then pay last. <a href="/docs#payee-guard">Composition</a>.</p>`;
 // 0.78.1: homepage receipt-anchors section. "confirmed" is only used as a definition, or
 // next to a height that was read from D1 at render. Pending is never called a Bitcoin confirmation.
 export const HOME_ANCHORS_KICKER = "Receipt anchors";
@@ -61,7 +66,15 @@ export const HOME_CURL_EMPTY = "<endpoint-url>";
 export const curlEnc = (v) => encodeURIComponent(v).replace(/['()!*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
 export function homeCurl(raw) { const v = String(raw ?? "").trim(); return "curl -s '" + HOME_CURL_BASE + (v ? curlEnc(v) : HOME_CURL_EMPTY) + "'"; }
 // homepage only (HOME_CSS is shared with /pricing and other pages and stays byte-identical)
-export const CURL_CSS = '.curl-snippet{max-width:760px;margin:14px auto 0;text-align:left;background:#0B0B10;border:1px solid #2A2E3A;border-radius:12px;padding:12px 16px;min-width:0}.curl-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}.curl-head span{font-size:12.5px;color:#8A8F9E;font-weight:600}.curl-snippet pre{margin:0;font-family:var(--mono);font-size:13px;line-height:1.6;color:#D8DAE2;white-space:pre-wrap;word-break:break-all;overflow-wrap:anywhere}';
+export const CURL_CSS = '.curl-snippet{max-width:760px;margin:14px auto 0;text-align:left;background:#0B0B10;border:1px solid #2A2E3A;border-radius:12px;padding:12px 16px;min-width:0}.curl-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}.curl-head span{font-size:12.5px;color:#8A8F9E;font-weight:600}.curl-snippet pre{margin:0;font-family:var(--mono);font-size:13px;line-height:1.6;color:#D8DAE2;white-space:pre;overflow-x:auto;word-break:normal;overflow-wrap:normal}';
+export const HOME_COPY_EXTRA_JS = `  var cb2 = document.getElementById("copy-btn-install"), note2 = document.getElementById("copy-note-install");
+  if (cb2) cb2.addEventListener("click", function () {
+    var text = cb2.getAttribute("data-copy") || "";
+    var done = function (ok) { if (note2) note2.textContent = ok ? "Copied the one-liner." : "Copy failed; select the line above."; cb2.textContent = ok ? "Copied" : "Copy"; setTimeout(function () { cb2.textContent = "Copy"; }, 2000); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); }); else done(false);
+  });
+`;
+export const HOME_POLISH_CSS = '.hero-audience{font-size:16.5px;line-height:1.55;color:var(--text-2);max-width:640px;margin:10px auto 0}.skips-preview{padding:36px 0 8px;background:#fff;border-top:1px solid var(--border)}.skips-preview .section-head{margin-bottom:18px}.install-sec{padding:8px 0 48px;background:#fff;scroll-margin-top:80px}.install-sec .dev{margin:0}';
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const num = (n) => (typeof n === "number" && Number.isFinite(n) && n >= 0 ? n.toLocaleString("en-US") : null);
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -155,8 +168,8 @@ const AUDIT_POSTS = [
 ];
 const FLOW = [
   ["Agent wants to pay", "before a payload exists"],
-  ["Wallet deny list", "payToDeny"],
-  ["Per-call ceiling", "perCallCeilingAtomic"],
+  ["Wallet deny list", "blocked pay-to addresses"],
+  ["Per-call ceiling", "cap on each payment"],
   ["Daily budget", "reserved per UTC day"],
   ["Ledger entry", "hash-chained: reserved or denied"],
 ];
@@ -188,6 +201,7 @@ export const AUDIT_CARD_HTML = `<article class="product audit-card" id="audit-la
 <div class="audit-links"><a class="product-link" href="${AUDIT_NPM}">npm: x402-spotcheck <span aria-hidden="true">&rarr;</span></a>${AUDIT_POSTS.map(([h, t]) => `<a class="product-link" href="${h}">${esc(t)} <span aria-hidden="true">&rarr;</span></a>`).join("")}</div>
 </div>
 <figure class="audit-flow">${flowSvg(false)}${flowSvg(true)}<figcaption>The order in x402-spotcheck 1.6.0. The first failed check writes a denied entry and stops the payment. Optional network, velocity and skips-feed checks are not shown.</figcaption></figure>
+<details class="audit-settings"><summary>Setting names in x402-spotcheck</summary><p>The library options for these steps are <code>payToDeny</code>, <code>perCallCeilingAtomic</code>, and the daily budget reserve (per UTC day).</p></details>
 </div></article>`;
 export const AUDIT_CSS = `
 .product.audit-card{grid-column:1/-1;border-top-color:#15803D}
@@ -198,6 +212,7 @@ export const AUDIT_CSS = `
 .audit-flow{margin:0;min-width:0}.audit-flow svg{display:block;width:100%;height:auto}.audit-flow .flow-v{display:none}
 .audit-flow figcaption{font-size:12.5px;color:var(--text-3);margin-top:8px;line-height:1.45}
 @media(max-width:760px){.audit-flow .flow-h{display:none}.audit-flow .flow-v{display:block;max-width:360px;margin:0 auto}}
+.audit-settings{margin-top:12px;font-size:13.5px;color:var(--text-2)}.audit-settings summary{cursor:pointer;font-weight:600;color:var(--text)}.audit-settings p{margin:8px 0 0;line-height:1.55}
 @media(max-width:560px){.audit-pkg{display:block;margin:2px 0 0}}`;
 
 const ICON = {
@@ -277,7 +292,7 @@ h1 .serif{font-family:"Source Serif 4","Source Serif Pro",Georgia,"Times New Rom
 .crawl-dates{background:var(--forest);color:#C9C9D1;font-size:13px;line-height:1.4;padding:0 0 14px;border-top:1px solid rgba(255,255,255,.16)}.crawl-dates .wrap{padding-top:12px}.crawl-dates .wrap>span{display:block;padding:0 22px}.crawl-dates.solo{margin-top:56px;border-top:none}
 section{padding:52px 0}section.tight{padding:40px 0}
 .section-head{max-width:640px;margin-bottom:24px}.section-head.center{margin-left:auto;margin-right:auto;text-align:center}
-.kicker{display:inline-block;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);background:var(--accent-light);padding:5px 10px;border-radius:999px;margin-bottom:12px}
+.kicker{display:inline-block;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-hover);background:var(--accent-light);padding:5px 10px;border-radius:999px;margin-bottom:12px}
 h2{font-size:clamp(28px,4vw,38px);line-height:1.08;letter-spacing:-.035em;font-weight:800;margin:0}
 .section-head p{color:var(--text-2);font-size:16.5px;margin:12px 0 0;line-height:1.6}
 #how{background:#fff}
@@ -304,7 +319,7 @@ h2{font-size:clamp(28px,4vw,38px);line-height:1.08;letter-spacing:-.035em;font-w
 .product p{color:var(--text-2);font-size:14.5px;margin:10px 0 18px;flex:1}
 .product-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .product-link{font-size:14px;font-weight:600;color:var(--blue)}.product-link:hover{text-decoration:underline}
-.free-tag{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;background:var(--accent-light);color:var(--accent);padding:4px 8px;border-radius:999px;white-space:nowrap}
+.free-tag{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;background:var(--accent-light);color:var(--accent-hover);padding:4px 8px;border-radius:999px;white-space:nowrap}
 .dev{background:linear-gradient(135deg,#111116 0%,#1A2333 62%);color:#EDEEF2;border-radius:20px;padding:36px;overflow:hidden;box-shadow:0 16px 36px rgba(10,10,20,.22)}
 .dev-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:32px;align-items:center}
 .dev .kicker{background:#2B2B33;color:#FFB15E}.dev h2{color:#fff}.dev p{color:#B8BEC9;font-size:16px}
@@ -335,7 +350,7 @@ footer{background:var(--forest);color:#DCDCE2;padding:52px 0 28px}
 .footer-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px}
 .footer-logo-chip{display:inline-flex;background:#fff;border-radius:10px;padding:7px 10px;line-height:0}.footer-logo-chip img{display:block;height:40px;width:auto}
 .footer-brand p{color:#A9A9B3;font-size:14px;max-width:280px;margin:12px 0 0}
-footer h4{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#FFB15E;margin:0 0 14px}
+footer .footer-heading{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#FFB15E;margin:0 0 14px}
 footer ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}footer ul a{font-size:14.5px;color:#DCDCE2}footer ul a:hover{color:#fff;text-decoration:underline}
 .footer-bottom{border-top:1px solid rgba(255,255,255,.16);margin-top:36px;padding-top:20px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#8E8E99;font-size:13.5px}
 @media(max-width:900px){nav.main{display:none}.menu-btn{display:grid}.proof-grid{grid-template-columns:1fr 1fr}.proof-item:nth-child(3){border-left:none}.proof-item{border-top:1px solid rgba(255,255,255,.16)}.proof-item:nth-child(-n+2){border-top:none}.products{grid-template-columns:1fr 1fr}.step{padding:14px}.dev-grid{grid-template-columns:1fr}.trust{grid-template-columns:1fr 1fr}.footer-grid{grid-template-columns:1fr 1fr}.v-row{grid-template-columns:1fr auto}.v-row.head{display:none}.v-reason{grid-column:1/-1}.v-time{display:none}.result-grid{grid-template-columns:1fr 1fr}}
@@ -346,6 +361,7 @@ export function homeHtml(origin, opts = {}) {
   const o = { freePerDay: 5, endpointReport: true, watchtower: true, meta: RECEIPTS_META, receipts: RECEIPTS, now: Date.now(), ...opts };
   const st = homeStats(o.meta, o.now);
   const rows = homeVerdicts(o.receipts, o.meta, HOME_VERDICT_ROWS, o.now);
+  const preview = homeVerdicts(o.receipts, o.meta, HOME_PREVIEW_SKIPS, o.now);
   const cd = homeCrawlDates(o.meta, o.now);
   const title = "402xAgent: ask before your agent pays";
   const desc = "402xAgent checks an x402 endpoint right before your agent pays: pay, skip, or recheck, with a signed receipt you can verify offline. The probe never pays the target.";
@@ -357,7 +373,37 @@ export function homeHtml(origin, opts = {}) {
   ].filter(Boolean);
   const nav = [["Products", "#explore", "products"], ["Docs", "/docs", ""], ["Pricing", "/pricing", "products"], ["Blog", "/blog", ""], ["Receipts", "/v1/receipts", ""], ["GitHub", GH_GUARD, "dev"]];
   const navHtml = nav.map(([t, h, tab]) => `<a href="${esc(h)}"${tab ? ` data-tab="${tab}"` : ""}>${t}</a>`).join("");
-  const vrows = rows.map((r) => `<div class="v-row" role="row"><div class="v-host" role="cell">${esc(r.host)}</div><div role="cell"><span class="verdict ${r.verdict}"><i></i>${r.verdict.toUpperCase()}</span></div><div class="v-reason" role="cell">${esc(r.reason)}</div><div class="v-time" role="cell">${esc(r.when)}</div></div>`).join("\n");
+  const vrow = (r) => `<div class="v-row" role="row"><div class="v-host" role="cell">${esc(r.host)}</div><div role="cell"><span class="verdict ${r.verdict}"><i></i>${r.verdict.toUpperCase()}</span></div><div class="v-reason" role="cell">${esc(r.reason)}</div><div class="v-time" role="cell">${esc(r.when)}</div></div>`;
+  const vrows = rows.map(vrow).join("\n");
+  const previewRows = preview.map(vrow).join("\n");
+  const skipsPreview = preview.length ? `<section class="skips-preview" id="recent-skips">
+<div class="wrap">
+<div class="section-head"><div class="kicker">Latest skips</div><h2>What the crawl is finding.</h2>
+<p>The newest skips from the public crawl, one row per host, in plain words.</p></div>
+<div class="verdicts" role="table" aria-label="Latest skips from the public crawl">
+<div class="v-row head" role="row"><div role="columnheader">Endpoint</div><div role="columnheader">Verdict</div><div role="columnheader">Reason</div><div role="columnheader" style="text-align:right">Checked</div></div>
+${previewRows}
+</div>
+<div class="caption"><span>Recent skips from the public crawl. A mismatch often just means the listing is out of date.</span><a href="/v1/skips">Browse all receipts &rarr;</a></div>
+</div>
+</section>` : "";
+  const installBlock = `<section class="install-sec" id="install">
+<div class="wrap">
+<div class="dev"><div class="dev-grid">
+<div><div class="kicker">For developers</div><h2>One line in your<br>payment flow.</h2>
+<p>Wrap your fetch once. Every paid call is checked first, and blocked on skip.</p>
+<div class="dev-actions"><a class="btn btn-white" href="${GH_GUARD}">GitHub</a><a class="btn btn-dark-outline mono" href="${NPM_GUARD}" style="font-size:13.5px">npm: x402-spotcheck</a></div>
+<p class="copy-note" id="copy-note-install" aria-live="polite"></p></div>
+<div class="code" aria-label="Code example"><div class="code-head"><i></i><i></i><i></i><button class="copy" id="copy-btn-install" type="button" data-copy="${esc(ONE_LINER)}">Copy</button></div>
+<pre><span class="c">// check before every payment</span>
+<span class="k">import</span> { spotCheckFetch } <span class="k">from</span> <span class="s">"x402-spotcheck"</span>;
+
+<span class="k">const</span> pay = <span class="f">wrapFetchWithPayment</span>(<span class="f">spotCheckFetch</span>(fetch), client);
+
+<span class="c">// skip blocks the payment; every check has a receipt</span></pre></div>
+</div>${HOME_STACK_0670}</div>
+</div>
+</section>`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -375,15 +421,17 @@ export function homeHtml(origin, opts = {}) {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="https://402xagent.com/">
-<meta property="og:image" content="https://402xagent.com${LOGO}">
-<meta property="og:image:alt" content="402xAgent logo">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://402xagent.com${OG_IMAGE}">
+<meta property="og:image:alt" content="402xAgent: ask before your agent pays">
+<meta property="og:image:width" content="${OG_IMAGE_WIDTH}">
+<meta property="og:image:height" content="${OG_IMAGE_HEIGHT}">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@402xAgent">
 <meta name="twitter:creator" content="@402xAgent">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">
-<meta name="twitter:image" content="https://402xagent.com${LOGO}">
-<style>${CSS}${AUDIT_CSS}${CURL_CSS}</style>
+<meta name="twitter:image" content="https://402xagent.com${OG_IMAGE}">
+<style>${CSS}${AUDIT_CSS}${CURL_CSS}${HOME_POLISH_CSS}</style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -403,6 +451,7 @@ export function homeHtml(origin, opts = {}) {
 <div class="hero-eyebrow"><i></i> Verification for the x402 economy</div>
 <h1>Ask before your<br>agent <span class="serif">pays.</span></h1>
 <p class="hero-sub">402xAgent checks an x402 endpoint right before your agent pays: pay, skip, or recheck, with a signed receipt you can verify offline.</p>
+<p class="hero-audience">${esc(HOME_AUDIENCE)}</p>
 <div class="checker" id="checker">
 <div class="checker-head"><strong>Check any x402 URL</strong><span>Live probe · No payment made</span></div>
 <form class="checker-form" id="hc-form" novalidate>
@@ -418,6 +467,7 @@ ${HOME_CURL_HTML}<p class="hero-note"><span><b>${esc(o.freePerDay)} free checks 
 </div>
 ${stats.length ? `<div class="proof" id="proof" aria-label="Live from the public crawl${st.crawled ? ", " + esc(st.crawled) : ""}"><div class="wrap proof-grid">${stats.join("")}</div></div>` : ""}
 ${cd.text ? `<div class="crawl-dates${stats.length ? "" : " solo"}" id="crawl-dates"><div class="wrap"><span>${esc(cd.text)}</span></div></div>` : ""}
+${skipsPreview}
 <section id="how" class="tight"${stats.length || cd.text ? "" : ' style="margin-top:56px"'}>
 <div class="wrap">
 <div class="section-head"><div class="kicker">How it works</div><h2>One unpaid probe. One signed verdict.</h2>
@@ -429,9 +479,11 @@ ${cd.text ? `<div class="crawl-dates${stats.length ? "" : " solo"}" id="crawl-da
 </div>
 </div>
 </section>
+${installBlock}
 <section class="explore" id="explore">
 <div class="wrap">
-<div class="section-head"><div class="kicker">Explore</div><h2>Products, verdicts, and the developer docs.</h2></div>
+<div class="section-head"><div class="kicker">Products</div><h2>Start with a check. Stay for the proof.</h2>
+<p>Pay per use over x402. No wallet or signup for the free tier. Full terms on <a class="product-link" href="/pricing">pricing</a>.</p></div>
 <div class="tabbar" role="tablist" aria-label="Explore 402xAgent">
 <button class="tab-btn" role="tab" id="tab-products" aria-controls="panel-products" aria-selected="true" data-panel="products" type="button">Products</button>
 <button class="tab-btn" role="tab" id="tab-skips" aria-controls="panel-skips" aria-selected="false" tabindex="-1" data-panel="skips" type="button">Latest skips</button>
@@ -485,9 +537,9 @@ ${homeAnchorsSection(o)}</main>
 <div class="wrap">
 <div class="footer-grid">
 <div class="footer-brand"><a class="brand" href="/" aria-label="402xAgent home"><span class="footer-logo-chip"><img src="${LOGO}" alt="402xAgent" width="49" height="40"></span></a><p>Verification for the x402 economy. Ask before your agent pays, and keep the receipt.</p></div>
-<div><h4>Products</h4><ul><li><a href="/docs/check">402xAgent Check</a></li>${o.endpointReport ? '<li><a href="/docs/endpoint-report">Endpoint Report</a></li>' : ""}<li><a href="/docs/payment-status">Payment Status</a></li>${o.watchtower ? '<li><a href="/docs/watchtower">Watchtower</a></li>' : ""}<li><a href="/docs/facilitator-check">Facilitator Check</a></li><li><a href="/docs/hosted">Hosted Mode</a></li><li><a href="/#audit-layer">Audit layer</a></li></ul></div>
-<div><h4>Resources</h4><ul><li><a href="/docs">Docs</a></li><li><a href="/blog">Blog</a></li><li><a href="/v1/receipts">Receipts</a></li><li><a href="/anchors">Anchors</a></li><li><a href="/pricing">Pricing</a></li><li><a href="${GH_GUARD}">GitHub</a></li><li><a href="${NPM_GUARD}">npm: x402-spotcheck</a></li></ul></div>
-<div><h4>Company</h4><ul><li><a href="/health">Status</a></li><li><a href="${GH_REPO}/issues">Contact</a></li><li><a href="https://x.com/402xAgent">X @402xAgent</a></li><li><a href="/rules">Verdict rules</a></li></ul></div>
+<div><p class="footer-heading">Products</p><ul><li><a href="/docs/check">402xAgent Check</a></li>${o.endpointReport ? '<li><a href="/docs/endpoint-report">Endpoint Report</a></li>' : ""}<li><a href="/docs/payment-status">Payment Status</a></li>${o.watchtower ? '<li><a href="/docs/watchtower">Watchtower</a></li>' : ""}<li><a href="/docs/facilitator-check">Facilitator Check</a></li><li><a href="/docs/hosted">Hosted Mode</a></li><li><a href="/#audit-layer">Audit layer</a></li></ul></div>
+<div><p class="footer-heading">Resources</p><ul><li><a href="/docs">Docs</a></li><li><a href="/blog">Blog</a></li><li><a href="/v1/receipts">Receipts</a></li><li><a href="/anchors">Anchors</a></li><li><a href="/pricing">Pricing</a></li><li><a href="${GH_GUARD}">GitHub</a></li><li><a href="${NPM_GUARD}">npm: x402-spotcheck</a></li></ul></div>
+<div><p class="footer-heading">Company</p><ul><li><a href="/status">Status</a></li><li><a href="${GH_REPO}/issues">Contact</a></li><li><a href="https://x.com/402xAgent">X @402xAgent</a></li><li><a href="/rules">Verdict rules</a></li></ul></div>
 </div>
 <div class="footer-bottom"><span>402xAgent — verification for the x402 economy.</span><span>402xagent.com · Probes never pay the target</span></div>
 </div>
@@ -612,7 +664,7 @@ ${HOME_CURL_JS}  var cb = document.getElementById("copy-btn"), note = document.g
     var done = function (ok) { if (note) note.textContent = ok ? "Copied the one-liner." : "Copy failed; select the line above."; cb.textContent = ok ? "Copied" : "Copy"; setTimeout(function () { cb.textContent = "Copy"; }, 2000); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); }); else done(false);
   });
-})();
+${HOME_COPY_EXTRA_JS}})();
 `;
 // 0.58.3: the same stylesheet for /pricing (pricing.js); the homepage output is unchanged.
 export const HOME_CSS = CSS;

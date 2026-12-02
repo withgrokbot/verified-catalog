@@ -50,7 +50,7 @@ test("/home.js updates the snippet with textContent only, using the same encodin
 });
 
 test("mobile: the snippet wraps instead of overflowing", () => {
-  assert.match(page(), /\.curl-snippet pre\{[^}]*white-space:pre-wrap[^}]*word-break:break-all/);
+  assert.match(page(), /\.curl-snippet pre\{[^}]*white-space:pre;overflow-x:auto[^}]*word-break:normal/);
 });
 
 test("snapshot helper: the 0.60.0 diff is exactly the title, the empty value, the snippet block + CSS, and the snippet JS", async () => {

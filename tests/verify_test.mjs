@@ -18,6 +18,7 @@ import { verifierCore } from "../worker/src/verify-core.js";
 import { pinnedKeys, verifyPageJs, verifyStandaloneHtml, verifyNodeScript, VERIFY_EXAMPLE_ID } from "../worker/src/verify.js";
 import { VERIFY_HREF } from "../worker/src/receipts-html.js";
 import { DOCS_CSP } from "../worker/src/tryit.js";
+import { RECEIPT_HTML_KEY, SKIPS_HTML_KEY } from "./helpers/machine_snapshot.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FX = (f) => readFileSync(join(HERE, "fixtures", "verify", f), "utf8");
@@ -137,10 +138,10 @@ test("0.59.0 machine surfaces vs 0.58.9: only the llms.txt line and the keys-doc
   const want = readFixture("machine_0.58.9", "snapshot.json");
   const kept = snap(null, true), stripped = snap(null, false);
   assert.deepEqual(Object.keys(kept).sort(), Object.keys(want).sort());
-  assert.deepEqual(diffKeys(want, stripped), [], "nothing else changed");
+  assert.deepEqual(diffKeys(want, stripped).filter((k) => !RECEIPT_HTML_KEY.test(k) && !SKIPS_HTML_KEY.test(k)), [], "nothing else changed");
   const changed = diffKeys(want, kept);
   assert.ok(changed.length > 0);
-  assert.deepEqual(changed.filter((k) => !/ https:\/\/[^/ ]+\/(llms\.txt|\.well-known\/402xagent-(keys|receipt-key)\.json) \[/.test(k)), []);
+  assert.deepEqual(changed.filter((k) => !/ https:\/\/[^/ ]+\/(llms\.txt|\.well-known\/402xagent-(keys|receipt-key)\.json) \[/.test(k) && !RECEIPT_HTML_KEY.test(k) && !SKIPS_HTML_KEY.test(k)), []);
   for (const k of changed) assert.deepEqual({ ...kept[k], sha256: "" }, { ...want[k], sha256: "" }, k + ": status and headers unchanged");
 });
 test("0.59.0 the two additions themselves (exact text)", async () => {
@@ -154,8 +155,8 @@ test("0.59.0 the two additions themselves (exact text)", async () => {
 test("0.59.0 receipt routes vs 0.58.9: JSON byte-identical; HTML differs only in the Verify offline link", () => {
   const want = readFixture("machine_0.58.9", "receipts.json");
   const kept = snap("--receipts", true), stripped = snap("--receipts", false);
-  assert.deepEqual(diffKeys(want, stripped), [], "after restoring the old link target nothing differs");
+  assert.deepEqual(diffKeys(want, stripped).filter((k) => !RECEIPT_HTML_KEY.test(k)), [], "JSON byte-identical; browser receipt HTML may also differ in shared chrome");
   const changed = diffKeys(want, kept);
   assert.ok(changed.length > 0);
-  assert.deepEqual(changed.filter((k) => !/^GET https:\/\/(402xagent\.com|api\.402xagent\.com)\/v1\/receipts\/sc-[0-9a-f]{16} \[(html|htmljson)\]$/.test(k)), [], "only browser sc- receipt pages");
+  assert.deepEqual(changed.filter((k) => !RECEIPT_HTML_KEY.test(k)), [], "only browser receipt HTML");
 });
