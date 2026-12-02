@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { bodies402 } from "./helpers/bodies402.mjs";
-import { snapshot } from "./helpers/machine_snapshot.mjs";
+import { snapshot, RECEIPT_HTML_KEY, SKIPS_HTML_KEY } from "./helpers/machine_snapshot.mjs";
 import { readFixture } from "./helpers/crawl_fixtures.mjs";
 import { BAZAAR_SERVICE_NAME, BAZAAR_ICON_URL, BAZAAR_META, bazaarServiceMeta } from "../worker/src/spotcheck.js";
 import { spotCfg, spotPaymentRequired, paidPaymentRequired, paymentRequired, psPaymentRequired, erPaymentRequired, bulkPaymentRequired, cfg } from "../worker/src/lib.js";
@@ -69,7 +69,7 @@ test("0.58.9 each 0.58.7 402 differs only in resource serviceName/tags/iconUrl (
 
 test("0.58.9 every non-402 surface byte-identical to 0.58.7 (status, headers, body sha256)", async () => {
   const want = fx("snapshot.json"), got = await snapshot(W), old = fx("bodies402.json").bodies;
-  const diff = Object.keys(want).filter((k) => !(k in old) && !/\/llms\.txt \[/.test(k) && JSON.stringify(got[k]) !== JSON.stringify(want[k])); // llms.txt: 0.58.8 blog lines (machine_surfaces_test "0.58.8 blog posts")
+  const diff = Object.keys(want).filter((k) => !(k in old) && !/\/llms\.txt \[/.test(k) && !RECEIPT_HTML_KEY.test(k) && !SKIPS_HTML_KEY.test(k) && JSON.stringify(got[k]) !== JSON.stringify(want[k])); // llms.txt: 0.58.8 blog lines; receipt/skips HTML share chrome with the homepage polish
   assert.deepEqual(diff, []);
   assert.deepEqual(Object.keys(got).sort(), Object.keys(want).sort());
 });

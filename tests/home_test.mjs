@@ -145,3 +145,31 @@ test("0.58.2 crawl dates line under the proof strip: absolute dates from the cra
   }
   assert.equal(homeCrawlDates(null, T).text, null);
 });
+
+test("homepage polish: audience line, live skips under the crawl stats, install visible, products secondary", () => {
+  const t = homeHtml("https://402xagent.com", { now: NOW });
+  assert.ok(t.includes(`<p class="hero-audience">A pre-payment check for agents that pay x402 (HTTP 402) APIs.</p>`));
+  assert.ok(t.indexOf('id="proof"') < t.indexOf('id="recent-skips"') && t.indexOf('id="recent-skips"') < t.indexOf('id="how"'), "skips preview sits under the crawl stats");
+  assert.ok(t.indexOf('id="install"') < t.indexOf('id="explore"'), "one-liner is visible before the product grid");
+  assert.match(t, /id="install"[\s\S]*wrapFetchWithPayment\(spotCheckFetch\(fetch\), client\)/);
+  assert.ok(!t.slice(t.indexOf('id="install"'), t.indexOf('id="explore"')).includes(" hidden"), "install is not hidden");
+  const preview = t.slice(t.indexOf('id="recent-skips"'), t.indexOf('id="how"'));
+  const rows = homeVerdicts(RECEIPTS, RECEIPTS_META, 5, NOW);
+  assert.ok(rows.length >= 3 && rows.length <= 5);
+  for (const r of rows) assert.ok(preview.includes(r.host) && preview.includes(r.reason), r.host);
+  assert.ok(!/0x[0-9a-fA-F]{40}/.test(preview));
+  assert.match(t, /<div class="kicker">Products<\/div><h2>Start with a check. Stay for the proof.<\/h2>/);
+});
+
+test("homepage polish: og image, status footer, contrast, no heading skip", () => {
+  const t = homeHtml("https://402xagent.com", { now: NOW });
+  assert.match(t, /<meta property="og:image" content="https:\/\/402xagent\.com\/og\.png">/);
+  assert.match(t, /<meta property="og:image:width" content="1200">/);
+  assert.match(t, /<meta property="og:image:height" content="630">/);
+  assert.match(t, /<meta name="twitter:card" content="summary_large_image">/);
+  assert.match(t, /<p class="footer-heading">Company<\/p><ul><li><a href="\/status">Status<\/a>/);
+  assert.ok(!t.includes('href="/health">Status') && !/<footer[\s\S]*<h4>/.test(t));
+  assert.match(t, /\.kicker\{[^}]*color:var\(--accent-hover\)/);
+  assert.match(t, /\.free-tag\{[^}]*color:var\(--accent-hover\)/);
+  assert.match(t, /A payee guard \(a separate library, such as INAM, that can block payments to listed payees\)/);
+});

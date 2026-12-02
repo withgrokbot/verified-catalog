@@ -1809,7 +1809,8 @@ test("landing page (0.17.0): HTML to browsers on 402xagent.com only, real counts
   assert.match(t, /<meta name="color-scheme" content="light">/);
   assert.match(t, /class="brand-logo" src="\/brand\/logo-light\.png"/);
   assert.match(t, /rel="icon" type="image\/png" href="\/brand\/logo-light\.png"/);
-  assert.match(t, /og:image" content="https:\/\/402xagent\.com\/brand\/logo-light\.png"/);
+  assert.match(t, /og:image" content="https:\/\/402xagent\.com\/og\.png"/);
+  assert.match(t, /<meta name="twitter:card" content="summary_large_image">/);
   assert.match(t, /rel="apple-touch-icon"/);
   assert.doesNotMatch(t.split("endpoint-spot-check").join(""), /spot[- ]check|formerly/i);
   for (const [p, ct] of [["/brand/logo-light.png", "image/png"], ["/brand/logo-dark.png", "image/png"], ["/brand/mark-402.png", "image/png"], ["/og.png", "image/png"], ["/favicon.ico", "image/x-icon"], ["/apple-touch-icon.png", "image/png"], ["/brand/favicon-32.png", "image/png"]]) {

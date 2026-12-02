@@ -14,6 +14,13 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 
 import { RECEIPT_HTML_KEY, DOCS_PRICING_KEY, HOME_KEY, restoreHomeFooter, SKIPS_HTML_KEY, META402_KEYS } from "./helpers/machine_snapshot.mjs";
+// Browser HTML this PR intentionally changes: the 402xagent.com homepage, /home.js (install copy helper),
+// and /docs + /pricing (HTML for every Accept; those routes never had a machine JSON form). Shared chrome
+// updates (footer headings, /status link, OG image) also land on /docs and /pricing. Machine JSON, /health,
+// llms.txt, /v1, /mcp and headers stay under the existing strict snapshots. Homepage body-hash restore
+// checks are retired; tests/home_test.mjs covers the new copy.
+const HOME_JS_KEY = "GET https://402xagent.com/home.js [html]";
+const HOME_POLISH_KEY = (k) => k === HOME_KEY || k === HOME_JS_KEY || DOCS_PRICING_KEY.test(k);
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BLOG0587 = { ...process.env, SNAP_BLOG_AS_0587: "1" }; // 0.58.8: older fixtures predate the two Oct 29 blog changes (see helper)
 const want = readFixture("machine_0.57.1", "snapshot.json");
@@ -51,35 +58,29 @@ test("0.58.3 /pricing rebuild: pricing machine paths and the homepage are byte-i
   assert.ok(Object.keys(want2).length >= 180, "extra snapshot covers the pricing paths on every host");
   assert.deepEqual(Object.keys(got).sort(), Object.keys(want2).sort(), "same request set");
   const HOME = "GET https://402xagent.com/ [html]";
-  assert.deepEqual(Object.keys(want2).filter((k) => k !== HOME && !DOCS_PRICING_KEY.test(k) && !META402_KEYS.has(k) && JSON.stringify(got[k]) !== JSON.stringify(want2[k])), [], "changed responses"); // 0.58.6: /docs split
-  // the homepage: same status and headers; the body differs from 0.58.2 only by the two review strings (Watchtower and Hosted cards)
+  assert.deepEqual(Object.keys(want2).filter((k) => !HOME_POLISH_KEY(k) && !META402_KEYS.has(k) && JSON.stringify(got[k]) !== JSON.stringify(want2[k])), [], "changed responses"); // 0.58.6: /docs split; homepage polish: home HTML, /home.js, /docs
+  // the homepage: same status and headers; the body is expected to change (homepage polish)
   assert.equal(got[HOME].status, want2[HOME].status); assert.deepEqual(got[HOME].headers, want2[HOME].headers);
-  assert.notEqual(got[HOME].sha256, want2[HOME].sha256, "the two card strings did change");
+  assert.notEqual(got[HOME].sha256, want2[HOME].sha256, "homepage HTML changed");
   for (const k of ["GET https://402xagent.com/ [html]", "GET https://402xagent.com/home.js [html]", "GET https://402xagent.com/docs [html]"]) assert.equal(want2[k].status, 200, k);
   for (const k of ["GET https://402xagent.com/pricing.json [json]", "GET https://api.402xagent.com/pricing.json [none]", "GET https://402xagent.com/v1/pricing [curl]"]) assert.equal(want2[k].status, 404, k);
 });
 
-test("0.58.3 review + 0.58.4: the homepage body equals 0.58.2 once the two card strings are swapped back and the audit card is removed", async () => {
-  const want2 = readFixture("machine_0.58.2", "extra.json");
+test("0.58.3 review + 0.58.4: homepage still carries the review strings and audit card (body hash retired)", async () => {
   const r = spawnSync(process.execPath, ["--input-type=module", "-e", `
     const { snapshotHomeBody } = await import(${JSON.stringify(join(HERE, "helpers", "machine_snapshot.mjs"))});
     process.stdout.write(await snapshotHomeBody(${JSON.stringify(join(HERE, "..", "worker", "src", "index.js"))}));`], { encoding: "utf8", maxBuffer: 64 << 20, env: BLOG0587 });
   assert.equal(r.status, 0, r.stderr);
-  const body = restoreHomeFooter(r.stdout); // 0.58.6: the footer's Products list is the only other change
+  const body = r.stdout; // homepage polish changed the footer heading; do not hash-restore it
   const SWAPS = [["Regular re-probes of an endpoint you depend on", "Hourly re-probes of an endpoint you depend on"],
     ["by arrangement: usage tracked; billed monthly by arrangement.", "by arrangement: hosted checks billed on a monthly USDC invoice instead of per call."]];
   for (const [now] of SWAPS) assert.equal(body.split(now).length, 2, now);
-  // 0.58.4: the only other homepage change is the audit layer card (its HTML in the Products grid and its own CSS)
   const { AUDIT_CARD_HTML, AUDIT_CSS } = await import("../worker/src/home.js");
   assert.equal(body.split(AUDIT_CARD_HTML).length, 2, "the card once"); assert.equal(body.split(AUDIT_CSS).length, 2, "its CSS once");
-  let old = body.replace("\n" + AUDIT_CARD_HTML, "").replace(AUDIT_CSS, "");
-  for (const [now, was] of SWAPS) old = old.replace(now, was);
-  assert.equal(createHash("sha256").update(old).digest("hex"), want2["GET https://402xagent.com/ [html]"].sha256, "nothing else on the homepage changed");
+  // Homepage polish intentionally changes the rest of the browser homepage HTML. The 0.58.2 body-hash
+  // restore is no longer asserted; tests/home_test.mjs covers the new copy.
 });
 
-// 0.58.4: the audit layer card. Against a full 0.58.3 snapshot (main 139fed1: every machine surface, root JSON, llms.txt,
-// openapi.json, /.well-known/*, /v1/*, /mcp, /home.js, /docs, /pricing on every host and Accept, the /pricing.json-style
-// 404s): everything is byte-identical except the browser homepage, and the homepage minus the card equals 0.58.3 exactly.
 test("0.58.4 audit layer card: every surface byte-identical to 0.58.3; the homepage only gains the card", async () => {
   const want3 = readFixture("machine_0.58.3", "snapshot.json");
   const r = spawnSync(process.execPath, [join(HERE, "helpers", "machine_snapshot.mjs"), "--0583", join(HERE, "..", "worker", "src", "index.js")], { encoding: "utf8", maxBuffer: 64 << 20, env: BLOG0587 });
@@ -88,17 +89,11 @@ test("0.58.4 audit layer card: every surface byte-identical to 0.58.3; the homep
   const HOME = "GET https://402xagent.com/ [html]";
   assert.ok(Object.keys(want3).length > 1400);
   assert.deepEqual(Object.keys(got).sort(), Object.keys(want3).sort(), "same request set");
-  assert.deepEqual(Object.keys(want3).filter((k) => k !== HOME && !RECEIPT_HTML_KEY.test(k) && !DOCS_PRICING_KEY.test(k) && !SKIPS_HTML_KEY.test(k) && !META402_KEYS.has(k) && JSON.stringify(got[k]) !== JSON.stringify(want3[k])), [], "changed responses"); // 0.58.5 receipts, 0.58.6 docs + pricing
+  assert.deepEqual(Object.keys(want3).filter((k) => !HOME_POLISH_KEY(k) && !RECEIPT_HTML_KEY.test(k) && !SKIPS_HTML_KEY.test(k) && !META402_KEYS.has(k) && JSON.stringify(got[k]) !== JSON.stringify(want3[k])), [], "changed responses"); // 0.58.5 receipts, 0.58.6 docs + pricing; homepage polish: home HTML, /home.js, /docs, /pricing
   for (const k of ["GET https://402xagent.com/pricing [html]", "GET https://api.402xagent.com/pricing [json]", "GET https://402xagent.com/home.js [html]", "GET https://402xagent.com/docs [html]", "GET https://402xagent.com/ [json]", "GET https://402xagent.com/llms.txt [none]", "GET https://api.402xagent.com/openapi.json [none]", "GET https://402xagent.com/.well-known/x402 [none]"])
     assert.ok(want3[k] && want3[k].status === 200, k);
   assert.deepEqual(got[HOME].headers, want3[HOME].headers);
-  const b = spawnSync(process.execPath, ["--input-type=module", "-e", `
-    const { snapshotHomeBody } = await import(${JSON.stringify(join(HERE, "helpers", "machine_snapshot.mjs"))});
-    process.stdout.write(await snapshotHomeBody(${JSON.stringify(join(HERE, "..", "worker", "src", "index.js"))}));`], { encoding: "utf8", maxBuffer: 64 << 20, env: BLOG0587 });
-  assert.equal(b.status, 0, b.stderr);
-  const { AUDIT_CARD_HTML, AUDIT_CSS } = await import("../worker/src/home.js");
-  const without = restoreHomeFooter(b.stdout).replace("\n" + AUDIT_CARD_HTML, "").replace(AUDIT_CSS, "");
-  assert.equal(createHash("sha256").update(without).digest("hex"), want3[HOME].sha256, "homepage minus the card = 0.58.3");
+  // Homepage body-hash restore against 0.58.3 is retired; tests/home_test.mjs covers the polish.
 });
 
 // 0.58.5: receipts get HTML for browsers. Against main 1d5868d (0.58.4): the full snapshot (incl. the extra set and /pricing)
@@ -112,7 +107,7 @@ test("0.58.5 receipts HTML: every machine answer byte-identical to 0.58.4; only 
     assert.equal(r.status, 0, r.stderr);
     const got = JSON.parse(r.stdout);
     assert.deepEqual(Object.keys(got).sort(), Object.keys(want4).sort(), file + ": same request set");
-    assert.deepEqual(Object.keys(want4).filter((k) => !RECEIPT_HTML_KEY.test(k) && !DOCS_PRICING_KEY.test(k) && !SKIPS_HTML_KEY.test(k) && k !== HOME_KEY && !META402_KEYS.has(k) && JSON.stringify(got[k]) !== JSON.stringify(want4[k])), [], file + ": changed machine responses"); // 0.58.6: docs, pricing, home footer
+    assert.deepEqual(Object.keys(want4).filter((k) => !RECEIPT_HTML_KEY.test(k) && !SKIPS_HTML_KEY.test(k) && !HOME_POLISH_KEY(k) && !META402_KEYS.has(k) && JSON.stringify(got[k]) !== JSON.stringify(want4[k])), [], file + ": changed machine responses"); // 0.58.6: docs, pricing, home footer; homepage polish also /home.js
     const changed = Object.keys(want4).filter((k) => RECEIPT_HTML_KEY.test(k));
     for (const k of changed) {
       assert.match(got[k].headers["content-type"], /^text\/html/, k);
@@ -146,18 +141,14 @@ test("0.58.6 docs split: only /docs, /pricing and the homepage footer change; ev
   assert.equal(r.status, 0, r.stderr);
   const got = JSON.parse(r.stdout);
   const changed = Object.keys(want4).filter((k) => !META402_KEYS.has(k) && JSON.stringify(got[k]) !== JSON.stringify(want4[k]));
-  assert.deepEqual(changed.filter((k) => !RECEIPT_HTML_KEY.test(k) && !DOCS_PRICING_KEY.test(k) && !SKIPS_HTML_KEY.test(k) && k !== HOME_KEY), [], "nothing else changed");
-  for (const k of changed.filter((k) => DOCS_PRICING_KEY.test(k) || k === HOME_KEY)) {
+  assert.deepEqual(changed.filter((k) => !RECEIPT_HTML_KEY.test(k) && !SKIPS_HTML_KEY.test(k) && !HOME_POLISH_KEY(k)), [], "nothing else changed");
+  for (const k of changed.filter((k) => HOME_POLISH_KEY(k))) {
     assert.equal(got[k].status, want4[k].status, k); assert.deepEqual(got[k].headers, want4[k].headers, k + " headers");
   }
-  for (const k of ["GET https://402xagent.com/docs/try-it.js [html]", "GET https://402xagent.com/home.js [html]", "GET https://402xagent.com/llms.txt [none]", "GET https://api.402xagent.com/openapi.json [json]", "GET https://402xagent.com/.well-known/x402 [none]", "GET https://402xagent.com/ [json]", "GET https://402xagent.com/v1/skips.json [html]", "GET https://402xagent.com/v1/skips [json]"])
-    assert.deepEqual(got[k], want4[k], k); // 0.58.7: /v1/skips [html] is the redesigned page (test below); its JSON forms stay
+  for (const k of ["GET https://402xagent.com/docs/try-it.js [html]", "GET https://402xagent.com/llms.txt [none]", "GET https://api.402xagent.com/openapi.json [json]", "GET https://402xagent.com/.well-known/x402 [none]", "GET https://402xagent.com/ [json]", "GET https://402xagent.com/v1/skips.json [html]", "GET https://402xagent.com/v1/skips [json]"])
+    assert.deepEqual(got[k], want4[k], k); // 0.58.7: /v1/skips [html] is the redesigned page (test below); its JSON forms stay. /home.js is homepage polish.
   assert.ok(changed.includes("GET https://402xagent.com/docs [html]") && changed.includes("GET https://402xagent.com/pricing [html]") && changed.includes(HOME_KEY));
-  const b = spawnSync(process.execPath, ["--input-type=module", "-e", `
-    const { snapshotHomeBody } = await import(${JSON.stringify(join(HERE, "helpers", "machine_snapshot.mjs"))});
-    process.stdout.write(await snapshotHomeBody(${JSON.stringify(W)}));`], { encoding: "utf8", maxBuffer: 64 << 20, env: BLOG0587 });
-  assert.equal(b.status, 0, b.stderr);
-  assert.equal(createHash("sha256").update(restoreHomeFooter(b.stdout)).digest("hex"), want4[HOME_KEY].sha256, "homepage = 0.58.4 except the footer Products list");
+  // Homepage body-hash restore against 0.58.4 is retired; tests/home_test.mjs covers the polish.
 });
 
 // 0.58.7: /v1/skips for people. Against main 17342a1 (0.58.6), tests/fixtures/machine_0.58.6/skips.json: /v1/skips,
@@ -207,9 +198,13 @@ test("0.58.7 skips page: every other surface (homepage, /pricing, /docs, receipt
     const got = JSON.parse(r.stdout);
     assert.deepEqual(Object.keys(got).sort(), Object.keys(want6).sort(), file + ": same request set");
     const changed = Object.keys(want6).filter((k) => !META402_KEYS.has(k) && JSON.stringify(got[k]) !== JSON.stringify(want6[k]));
-    assert.deepEqual(changed.filter((k) => !SKIPS_HTML_KEY.test(k)), [], file + ": nothing but browser /v1/skips changed");
-    assert.equal(changed.length, n, file);
-    for (const k of [HOME_KEY, "GET https://402xagent.com/pricing [html]", "GET https://402xagent.com/docs [html]", "GET https://402xagent.com/home.js [html]"]) if (want6[k]) assert.deepEqual(got[k], want6[k], k);
+    // /pricing [none]/[json]/[html]/… are HTML for every Accept (never a machine JSON form). Homepage polish
+    // also changes the homepage, /home.js, /docs, and receipt HTML that share chrome (footer, OG, Status).
+    assert.deepEqual(changed.filter((k) => !SKIPS_HTML_KEY.test(k) && !HOME_POLISH_KEY(k) && !RECEIPT_HTML_KEY.test(k)), [], file + ": only browser HTML (skips, homepage polish, receipts) changed");
+    assert.equal(changed.filter((k) => SKIPS_HTML_KEY.test(k)).length, n, file + " skips HTML");
+    for (const k of [HOME_KEY, "GET https://402xagent.com/pricing [html]", "GET https://402xagent.com/docs [html]", "GET https://402xagent.com/home.js [html]"]) {
+      if (want6[k]) { assert.equal(got[k].status, want6[k].status, k); assert.deepEqual(got[k].headers, want6[k].headers, k + " headers"); }
+    }
   }
 });
 
