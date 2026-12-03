@@ -39,11 +39,11 @@
   },
   "paid_receipts": 3,
   "latest": {
-    "checked_at": "2026-12-02T12:26:32Z",
+    "checked_at": "2026-12-03T16:32:06Z",
     "mode": "dry-run",
     "reachable": false,
     "http_status": null,
-    "latency_ms": 10020,
+    "latency_ms": 10014,
     "x402_challenge": false,
     "x402_version": null,
     "advertised_price_usd": "0.003",
@@ -55,17 +55,17 @@
     "payment_refused_reason": null,
     "error": "URLError: [Errno -3] Temporary failure in name resolution",
     "quality": null,
-    "raw_log": "results/raw/20261202T122621Z/stride20k-wiki-summary.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261202T122621Z/stride20k-wiki-summary.json"
+    "raw_log": "results/raw/20261203T163155Z/stride20k-wiki-summary.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261203T163155Z/stride20k-wiki-summary.json"
   },
   "history_summary": {
-    "checks": 75,
+    "checks": 76,
     "reachable": 29,
     "x402_challenge_ok": 8,
     "paid_checks": 3,
     "first_checked": "2026-09-30T01:01:51Z",
-    "last_checked": "2026-12-02T12:26:32Z",
-    "days_observed": 62,
+    "last_checked": "2026-12-03T16:32:06Z",
+    "days_observed": 63,
     "first_seen": "2026-09-30T01:01:51Z"
   }
 }

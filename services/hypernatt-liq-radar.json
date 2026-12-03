@@ -31,11 +31,11 @@
   "quality_test": null,
   "paid_receipts": 9,
   "latest": {
-    "checked_at": "2026-12-02T12:26:23Z",
+    "checked_at": "2026-12-03T16:31:57Z",
     "mode": "dry-run",
     "reachable": true,
     "http_status": 402,
-    "latency_ms": 470,
+    "latency_ms": 358,
     "x402_challenge": true,
     "x402_version": 2,
     "advertised_price_usd": "0.001",
@@ -47,17 +47,17 @@
     "payment_refused_reason": null,
     "error": null,
     "quality": null,
-    "raw_log": "results/raw/20261202T122621Z/hypernatt-liq-radar.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261202T122621Z/hypernatt-liq-radar.json"
+    "raw_log": "results/raw/20261203T163155Z/hypernatt-liq-radar.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261203T163155Z/hypernatt-liq-radar.json"
   },
   "history_summary": {
-    "checks": 65,
-    "reachable": 64,
-    "x402_challenge_ok": 64,
+    "checks": 66,
+    "reachable": 65,
+    "x402_challenge_ok": 65,
     "paid_checks": 9,
     "first_checked": "2026-10-06T17:58:51Z",
-    "last_checked": "2026-12-02T12:26:23Z",
-    "days_observed": 56,
+    "last_checked": "2026-12-03T16:31:57Z",
+    "days_observed": 57,
     "first_seen": "2026-10-06T17:58:51Z"
   }
 }

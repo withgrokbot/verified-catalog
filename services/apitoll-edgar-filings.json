@@ -41,11 +41,11 @@
   },
   "paid_receipts": 8,
   "latest": {
-    "checked_at": "2026-12-02T12:26:22Z",
+    "checked_at": "2026-12-03T16:31:56Z",
     "mode": "dry-run",
     "reachable": true,
     "http_status": 402,
-    "latency_ms": 508,
+    "latency_ms": 447,
     "x402_challenge": true,
     "x402_version": 2,
     "advertised_price_usd": "0.003",
@@ -57,17 +57,17 @@
     "payment_refused_reason": null,
     "error": null,
     "quality": null,
-    "raw_log": "results/raw/20261202T122621Z/apitoll-edgar-filings.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261202T122621Z/apitoll-edgar-filings.json"
+    "raw_log": "results/raw/20261203T163155Z/apitoll-edgar-filings.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261203T163155Z/apitoll-edgar-filings.json"
   },
   "history_summary": {
-    "checks": 74,
-    "reachable": 70,
-    "x402_challenge_ok": 70,
+    "checks": 75,
+    "reachable": 71,
+    "x402_challenge_ok": 71,
     "paid_checks": 8,
     "first_checked": "2026-09-30T01:01:55Z",
-    "last_checked": "2026-12-02T12:26:22Z",
-    "days_observed": 62,
+    "last_checked": "2026-12-03T16:31:56Z",
+    "days_observed": 63,
     "first_seen": "2026-09-30T01:01:55Z"
   }
 }
