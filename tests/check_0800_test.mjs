@@ -22,7 +22,7 @@ const acc = (payTo, network = BASE, amount = "1000") => ({ scheme: "exact", netw
 const ALTS = [{ network: BASE, pay_to: A, scope: "endpoint" }, { network: BASE, pay_to: B, scope: "site" }, { network: POLY, pay_to: C, scope: "endpoint" }];
 const pay = { verdict: "pay", reason: "price_ok" };
 
-test("0.80.0 version", () => assert.equal(VERSION, "0.80.0"));
+test("0.80.0 version", () => assert.equal(VERSION, "0.80.1"));
 
 test("payToListed: expected wallet, or a listed alternative on the SAME network; Solana exact", () => {
   const exp = { pay_to: A, pay_tos: ALTS };
