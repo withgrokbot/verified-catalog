@@ -32,11 +32,11 @@
   "quality_test": null,
   "paid_receipts": 0,
   "latest": {
-    "checked_at": "2026-12-03T16:31:57Z",
+    "checked_at": "2026-12-04T21:59:02Z",
     "mode": "dry-run",
     "reachable": false,
     "http_status": null,
-    "latency_ms": 45,
+    "latency_ms": 34,
     "x402_challenge": false,
     "x402_version": null,
     "advertised_price_usd": "0.01",
@@ -48,17 +48,17 @@
     "payment_refused_reason": null,
     "error": "URLError: [Errno -2] Name or service not known",
     "quality": null,
-    "raw_log": "results/raw/20261203T163155Z/bilbop-sol-mint-info.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261203T163155Z/bilbop-sol-mint-info.json"
+    "raw_log": "results/raw/20261204T215901Z/bilbop-sol-mint-info.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261204T215901Z/bilbop-sol-mint-info.json"
   },
   "history_summary": {
-    "checks": 41,
+    "checks": 42,
     "reachable": 0,
     "x402_challenge_ok": 0,
     "paid_checks": 0,
     "first_checked": "2026-10-27T14:53:17Z",
-    "last_checked": "2026-12-03T16:31:57Z",
-    "days_observed": 36,
+    "last_checked": "2026-12-04T21:59:02Z",
+    "days_observed": 37,
     "first_seen": "2026-10-27T14:53:17Z"
   }
 }
