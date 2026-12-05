@@ -96,7 +96,7 @@ import { fixFor, fixFor404, toolFix } from "./fix.js"; // 0.71.0
 import { receiptGuard, isVerifiedBot, bulkLimitsOn, skipsPageGuard } from "./receiptguard.js";
 import { inputError, INPUT_ERROR_HEADER, isPlaceholderUrl, placeholderInputError, placeholder400, PLACEHOLDER_MESSAGE, PLACEHOLDER_HEADER, paywallRoute, segmentOf, selfTestOf, funnelRows, writeFunnel, writeNotFound, opsStats, methodNotAllowed, explain400, explain422, normalizePath, OPENAPI_URL, SKILL_URL } from "./ops.js";
 export { landingHtml };
-export const VERSION = "0.80.0";
+export const VERSION = "0.80.1";
 // 0.27.0: one source for the crawl size quoted on discovery surfaces (was a hard-coded "500").
 const COVERED = () => Number((RECEIPTS_META && RECEIPTS_META.endpoints_covered) || 0).toLocaleString("en-US");
 // 0.72.0: the price is derived from the paid 402 amount (SPOT_DEFAULT_PRICE_ATOMIC), not typed.
@@ -985,7 +985,7 @@ async function handleOvernightCosPack(req, env, ctx, url) {
   const hdr = paymentHeader(req);
   if (!hdr) return deny(`Payment required: ${c.priceUsd} USDC on Base for the ${PACK_TITLE} via x402.`);
   const payload = decodePaymentHeader(hdr);
-  if (!payload) return deny("payment header is not valid base64 JSON x402 payload", "payment-failed");
+  if (!payload) return deny(paymentHeaderError(hdr), "payment-failed");
   const bad = checkPayload(payload, c);
   if (bad) return deny("payment rejected: " + bad, "payment-failed", signerOf(payload));
   const r = await verifyAndSettle(c, payload, resourceUrl, {
@@ -2481,7 +2481,7 @@ async function handleEndpointSpotCheck(req, env, ctx, url, probeOpts = {}) {
         return deny(`Free 402xAgent checks used up for today (${c.freePerDay} per UTC day). Pay $${cd.priceUsd} USDC on Base via x402 to continue.`, t.used, "payment-required", "", true);
       }
       const payload = decodePaymentHeader(hdr);
-      if (!payload) return deny("payment header is not valid base64 JSON x402 payload", t.used, "payment-failed");
+      if (!payload) return deny(paymentHeaderError(hdr), t.used, "payment-failed");
       {
         // Price race guard (kept for the 0.37 -> 0.38 overlap): a buyer holding an older dynamic 402 may sign more than the
         // flat price; accept any signed amount from the current price up to the old $0.25 cap instead of rejecting them.
@@ -2687,15 +2687,49 @@ const b64encode = (obj) => {
   return btoa(bin);
 };
 
-export function decodePaymentHeader(value) {
-  try {
-    const bin = atob(String(value).trim());
-    const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
-    const obj = JSON.parse(new TextDecoder().decode(bytes));
-    return obj && typeof obj === "object" && obj.payload ? obj : null;
-  } catch (_) {
-    return null;
+// 0.80.1: accept standard base64 and base64url, optional padding, and ASCII whitespace.
+// Fail closed: only a JSON object with a payload field is returned; invalid input is rejected with a specific reason
+// (never settle a payload we could not fully decode). Official x402 clients send standard base64; base64url is accepted
+// so a client that used the URL-safe alphabet is not rejected before verify/settle.
+export function inspectPaymentHeader(value) {
+  const trimmed = String(value ?? "").trim();
+  if (!trimmed) return { ok: false, error: "payment header is empty" };
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    return { ok: false, error: "payment header looks like raw JSON; send it as base64 (PAYMENT-SIGNATURE or X-PAYMENT)" };
   }
+  const compact = trimmed.replace(/\s+/g, "");
+  const std = compact.replace(/-/g, "+").replace(/_/g, "/");
+  const body = std.replace(/=+$/, "");
+  if (!body || !/^[A-Za-z0-9+/]+$/.test(body) || body.length % 4 === 1) {
+    return { ok: false, error: "payment header is not valid base64 or base64url" };
+  }
+  const padded = body + "=".repeat((4 - (body.length % 4)) % 4);
+  let text;
+  try {
+    const bin = atob(padded);
+    const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+    text = new TextDecoder().decode(bytes);
+  } catch (_) {
+    return { ok: false, error: "payment header is not valid base64 or base64url" };
+  }
+  let obj;
+  try {
+    obj = JSON.parse(text);
+  } catch (_) {
+    return { ok: false, error: "payment header decoded from base64 but is not JSON" };
+  }
+  if (!obj || typeof obj !== "object" || !obj.payload) {
+    return { ok: false, error: "payment header JSON is not an x402 payment payload (missing payload field)" };
+  }
+  return { ok: true, payload: obj };
+}
+export function paymentHeaderError(value) {
+  const r = inspectPaymentHeader(value);
+  return r.ok ? "" : r.error;
+}
+export function decodePaymentHeader(value) {
+  const r = inspectPaymentHeader(value);
+  return r.ok ? r.payload : null;
 }
 
 function paymentHeader(req) {
@@ -3525,7 +3559,7 @@ async function handleLookup(req, env, ctx, url) {
       };
       if (!hdr) return deny(`Free lookups used up for today (${c.freePerDay} per UTC day). Pay $${c.priceUsd} USDC on Base via x402 to continue.`, "payment-required");
       const payload = decodePaymentHeader(hdr);
-      if (!payload) return deny("payment header is not valid base64 JSON x402 payload", "payment-failed");
+      if (!payload) return deny(paymentHeaderError(hdr), "payment-failed");
       const bad = checkPayload(payload, c);
       if (bad) return deny("payment rejected: " + bad, "payment-failed", signerOf(payload));
       const r = await verifyAndSettle(c, payload, url);
@@ -3584,7 +3618,7 @@ async function handlePaidLookup(req, env, ctx, url) {
   candidates = out.results.length + out.facts_only.length;
   payTo = [...new Set(out.results.concat(out.facts_only).flatMap((r) => r.pay_to))];
   const payload = decodePaymentHeader(hdr);
-  if (!payload) return deny("payment header is not valid base64 JSON x402 payload", "payment-failed");
+  if (!payload) return deny(paymentHeaderError(hdr), "payment-failed");
   const bad = checkPayload(payload, c);
   if (bad) return deny("payment rejected: " + bad, "payment-failed", signerOf(payload));
   const r = await verifyAndSettle(c, payload, resourceUrl, true);
@@ -4884,7 +4918,7 @@ async function handlePaymentStatus(req, env, ctx, url, opts = {}) {
     if (!hdr && peek.ipCapped) return deny(`Free check limit: ${c.freePerIpDay} free checks per UTC day from one network (shared with the 402xAgent check). Pay $${cd.priceUsd} USDC on Base via x402 to continue.`, "ps-free-ip-capped");
     if (!hdr) return deny(`Free checks used up for today (${c.freePerDay} per UTC day, shared with the 402xAgent check). Pay $${cd.priceUsd} USDC on Base via x402 to continue.`, "payment-required");
     payload = decodePaymentHeader(hdr);
-    if (!payload) return deny("payment header is not valid base64 JSON x402 payload", "payment-failed");
+    if (!payload) return deny(paymentHeaderError(hdr), "payment-failed");
     const bad = checkPayload(payload, cd);
     if (bad) return deny("payment rejected: " + bad, "payment-failed");
   }
@@ -4981,8 +5015,8 @@ async function handlePaymentStatus(req, env, ctx, url, opts = {}) {
 export const ER_EXAMPLE_REQUEST = { url: "https://api.402rates.com/v1/ping", commitment_ref: "cm-0123456789abcdef" };
 export const ER_VERIFY = "For each key k in locked_commitments (drift_history, hygiene_detail): \"sha256:\" + hex(sha256(RFC 8785 JCS of {snapshot: revealed[k].snapshot, nonce: revealed[k].nonce})) must equal locked_commitments[k] from your free check. Then verify this receipt's ed25519 signature (JCS of the receipt minus signature) with the kid in /.well-known/402xagent-keys.json.";
 // 0.47.1: probes of our own routes are served in-process (same-zone subrequests 522), like the spot-check.
-export const feedDeps = (env) => ({ cfgOf: (e) => cfg(e), paymentHeader, decodePaymentHeader, checkPayload, verifyAndSettle, paymentRequirements, b64encode, ipPrefix, indexerRe: INDEXER_RE });
-export const watchDeps = (env) => ({ fetchImpl: selfFetch(env), cfg: spotCfg(env), paymentHeader, decodePaymentHeader, checkPayload, verifyAndSettle, paymentRequirements, b64encode, ipPrefix });
+export const feedDeps = (env) => ({ cfgOf: (e) => cfg(e), paymentHeader, decodePaymentHeader, paymentHeaderError, checkPayload, verifyAndSettle, paymentRequirements, b64encode, ipPrefix, indexerRe: INDEXER_RE });
+export const watchDeps = (env) => ({ fetchImpl: selfFetch(env), cfg: spotCfg(env), paymentHeader, decodePaymentHeader, paymentHeaderError, checkPayload, verifyAndSettle, paymentRequirements, b64encode, ipPrefix });
 export function erCfg(env) { return { ...spotCfg(env), priceAtomic: ER_PAID_ATOMIC, priceUsd: ER_PRICE_USD }; }
 export const erNet = (c) => (c && c.label) || "Base";
 // 0.51.0: Bazaar discovery metadata for the POST products (kept small; full docs at the linked page).
@@ -5080,7 +5114,7 @@ async function handleEndpointReport(req, env, ctx, url) {
   if (!exempt) {
     if (!hdr) return deny(`Payment required: $0.05 USDC on ${erNet(cd)} via x402 for one endpoint report (no free tier).`);
     payload = decodePaymentHeader(hdr);
-    if (!payload) return deny("payment header is not valid base64 JSON x402 payload");
+    if (!payload) return deny(paymentHeaderError(hdr));
     const pbad = checkPayload(payload, cd);
     if (pbad) return deny("payment rejected: " + pbad);
   }
@@ -5235,7 +5269,7 @@ async function handleBulkReport(req, env, ctx, url) {
   if (!exempt) {
     if (!hdr) return deny(`Payment required: $${cd.priceUsd} USDC on ${erNet(cd)} via x402 for ${n} endpoint report${n === 1 ? "" : "s"}.`);
     payload = decodePaymentHeader(hdr);
-    if (!payload) return deny("payment header is not valid base64 JSON x402 payload");
+    if (!payload) return deny(paymentHeaderError(hdr));
     const pbad = checkPayload(payload, cd);
     if (pbad) return deny("payment rejected: " + pbad);
   }
