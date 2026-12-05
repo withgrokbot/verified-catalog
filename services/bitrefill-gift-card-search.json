@@ -39,11 +39,11 @@
   },
   "paid_receipts": 12,
   "latest": {
-    "checked_at": "2026-12-04T21:59:01Z",
+    "checked_at": "2026-12-05T21:52:23Z",
     "mode": "dry-run",
     "reachable": true,
     "http_status": 402,
-    "latency_ms": 663,
+    "latency_ms": 697,
     "x402_challenge": true,
     "x402_version": 2,
     "advertised_price_usd": "0.002",
@@ -55,17 +55,17 @@
     "payment_refused_reason": null,
     "error": null,
     "quality": null,
-    "raw_log": "results/raw/20261204T215901Z/bitrefill-gift-card-search.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261204T215901Z/bitrefill-gift-card-search.json"
+    "raw_log": "results/raw/20261205T215222Z/bitrefill-gift-card-search.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261205T215222Z/bitrefill-gift-card-search.json"
   },
   "history_summary": {
-    "checks": 79,
-    "reachable": 79,
-    "x402_challenge_ok": 79,
+    "checks": 80,
+    "reachable": 80,
+    "x402_challenge_ok": 80,
     "paid_checks": 12,
     "first_checked": "2026-09-30T01:01:51Z",
-    "last_checked": "2026-12-04T21:59:01Z",
-    "days_observed": 64,
+    "last_checked": "2026-12-05T21:52:23Z",
+    "days_observed": 65,
     "first_seen": "2026-09-30T01:01:51Z"
   }
 }
