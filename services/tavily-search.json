@@ -41,11 +41,11 @@
   },
   "paid_receipts": 12,
   "latest": {
-    "checked_at": "2026-12-05T21:52:24Z",
+    "checked_at": "2026-12-06T21:49:26Z",
     "mode": "dry-run",
     "reachable": true,
     "http_status": 402,
-    "latency_ms": 1251,
+    "latency_ms": 1259,
     "x402_challenge": true,
     "x402_version": 2,
     "advertised_price_usd": "0.01",
@@ -57,17 +57,17 @@
     "payment_refused_reason": null,
     "error": null,
     "quality": null,
-    "raw_log": "results/raw/20261205T215222Z/tavily-search.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261205T215222Z/tavily-search.json"
+    "raw_log": "results/raw/20261206T214924Z/tavily-search.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261206T214924Z/tavily-search.json"
   },
   "history_summary": {
-    "checks": 80,
-    "reachable": 80,
-    "x402_challenge_ok": 80,
+    "checks": 81,
+    "reachable": 81,
+    "x402_challenge_ok": 81,
     "paid_checks": 12,
     "first_checked": "2026-09-30T01:01:52Z",
-    "last_checked": "2026-12-05T21:52:24Z",
-    "days_observed": 65,
+    "last_checked": "2026-12-06T21:49:26Z",
+    "days_observed": 66,
     "first_seen": "2026-09-30T01:01:52Z"
   }
 }
