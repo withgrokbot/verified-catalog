@@ -43,11 +43,11 @@
   },
   "paid_receipts": 12,
   "latest": {
-    "checked_at": "2026-12-06T21:49:25Z",
+    "checked_at": "2026-12-08T03:29:27Z",
     "mode": "dry-run",
     "reachable": true,
     "http_status": 402,
-    "latency_ms": 238,
+    "latency_ms": 114,
     "x402_challenge": true,
     "x402_version": 2,
     "advertised_price_usd": "0.01",
@@ -59,17 +59,17 @@
     "payment_refused_reason": null,
     "error": null,
     "quality": null,
-    "raw_log": "results/raw/20261206T214924Z/massive-ticker-news.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261206T214924Z/massive-ticker-news.json"
+    "raw_log": "results/raw/20261208T032927Z/massive-ticker-news.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261208T032927Z/massive-ticker-news.json"
   },
   "history_summary": {
-    "checks": 81,
-    "reachable": 81,
-    "x402_challenge_ok": 81,
+    "checks": 82,
+    "reachable": 82,
+    "x402_challenge_ok": 82,
     "paid_checks": 12,
     "first_checked": "2026-09-30T01:01:51Z",
-    "last_checked": "2026-12-06T21:49:25Z",
-    "days_observed": 66,
+    "last_checked": "2026-12-08T03:29:27Z",
+    "days_observed": 67,
     "first_seen": "2026-09-30T01:01:51Z"
   }
 }
