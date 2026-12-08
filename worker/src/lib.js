@@ -95,6 +95,7 @@ import { paidCheckBlock, PAID_CHECK_PRICE_USD } from "./paidcheck.js";
 import { fixFor, fixFor404, toolFix } from "./fix.js"; // 0.71.0
 import { receiptGuard, isVerifiedBot, bulkLimitsOn, skipsPageGuard } from "./receiptguard.js";
 import { inputError, INPUT_ERROR_HEADER, isPlaceholderUrl, placeholderInputError, placeholder400, PLACEHOLDER_MESSAGE, PLACEHOLDER_HEADER, paywallRoute, segmentOf, selfTestOf, funnelRows, writeFunnel, writeNotFound, opsStats, methodNotAllowed, explain400, explain422, normalizePath, OPENAPI_URL, SKILL_URL } from "./ops.js";
+import { solanaCfg, solanaFor, solanaView, svmRequirements, isSvmPayload, checkSvmPayload } from "./solana.js"; // svm (SOLANA_PAY; default off)
 export { landingHtml };
 export const VERSION = "0.80.0";
 // 0.27.0: one source for the crawl size quoted on discovery surfaces (was a hard-coded "500").
@@ -454,6 +455,8 @@ export function cfg(env) {
     settleStore: () => (env && env.RECEIPTS_DB) || null,
     // 0.59.2: read-only on-chain check of an EIP-3009 authorization nonce (function: never serialised)
     chainCheck: (q) => nonceOnChain(env, q),
+    // svm: optional Solana USDC accepts option (function: never serialised). null = off (the default).
+    solana: () => solanaCfg(env),
   };
 }
 
@@ -681,6 +684,7 @@ export async function takeFree(env, key, limit, now = new Date(), op = "take", c
 }
 
 export function paymentRequirements(c, resourceUrl, version = 2, paidPathOrOpts = false) {
+  if (c && c.svm) return svmRequirements(c, c.svm); // svm: the Solana view of a route (x402 v2 only)
   const opts = typeof paidPathOrOpts === "boolean" ? { paidPath: paidPathOrOpts } : paidPathOrOpts || {};
   const paidPath = !!opts.paidPath;
   const extra = { name: c.assetName || "USD Coin", version: c.assetVersion || "2" };
@@ -1252,6 +1256,9 @@ export function spotBazaarExtensionLite() {
     },
   };
 }
+// svm: the Solana USDC option for this resource ([] when off or not on this route) + a human note (only when on).
+export function svmAccepts(c, resourceUrl) { const s = solanaFor(c, resourceUrl); return s ? [svmRequirements(c, s)] : []; }
+function svmAssetNote(c, resourceUrl) { const s = solanaFor(c, resourceUrl); return s ? { also_accepts: `USDC on ${s.label} (${s.network})` } : {}; }
 export function spotPaymentRequired(c, resourceUrl, error, used, target = "") {
   const origin = new URL(resourceUrl).origin;
   const ft = freeCheckField(target);
@@ -1267,10 +1274,11 @@ export function spotPaymentRequired(c, resourceUrl, error, used, target = "") {
     accepts: [paymentRequirements(c, resourceUrl, 2, {
       paidPath: false,
       description: `${SPOT_SERVICE_NAME}: one probe after the ${c.freePerDay} free checks per UTC day. $${c.priceUsd} USDC on Base. Never pays the target under test.`,
-    })],
+    }), ...svmAccepts(c, resourceUrl)],
     extensions: { bazaar: spotBazaarExtensionLite() },
     price_usd: c.priceUsd,
     asset: "USDC on Base (eip155:8453)",
+    ...svmAssetNote(c, resourceUrl),
     product: SPOT_ID,
     free_per_day: c.freePerDay,
     free_used_today: used,
@@ -2524,12 +2532,14 @@ async function handleEndpointSpotCheck(req, env, ctx, url, probeOpts = {}) {
       const enc = b64encode(r.settle);
       extraHeaders["payment-response"] = enc;
       extraHeaders["x-payment-response"] = enc;
+      const svmPaid = isSvmPayload(payload) ? solanaFor(cd, resourceUrl) : null; // svm: paid with the Solana option
       access = {
         tier: "paid",
         charged_usd: cd.priceUsd,
-        asset: "USDC on Base",
+        asset: svmPaid ? `USDC on ${svmPaid.label}` : "USDC on Base",
         tx: r.settle.transaction,
-        basescan_url: (r.settle.transaction ? "https://basescan.org/tx/" + r.settle.transaction : null),
+        basescan_url: (r.settle.transaction && !svmPaid ? "https://basescan.org/tx/" + r.settle.transaction : null),
+        ...(svmPaid ? { network: svmPaid.network, explorer_url: r.settle.transaction ? svmPaid.explorerTx(r.settle.transaction) : null } : {}),
         payer: r.settle.payer || null,
     facilitator: r.facilitator || null, // 0.51.0
       };
@@ -2705,6 +2715,7 @@ function paymentHeader(req) {
 // The payload must be for exactly our price, asset, network and payTo. The facilitator then checks the signature,
 // balance, validity window and nonce against the requirements we send (never the client's own copy).
 export function checkPayload(payload, c) {
+  if (isSvmPayload(payload)) return checkSvmPayload(payload, c, c && typeof c.solana === "function" ? c.solana() : null); // 0.81.0
   const v = Number(payload.x402Version || 1);
   if (v === 2) {
     const a = payload.accepted || {};
@@ -2747,6 +2758,12 @@ export function facilitatorLabel(u) {
 // facilitator call, no new charge), and a hit for another resource or amount is refused. Successful settles are
 // recorded. No store or missing table (migration 0017 not applied) = the 0.51.0 behaviour.
 export async function settlementKey(c, payload) {
+  if (c && c.svm) { // svm: a Solana payment is keyed by its signed transaction (a retry re-sends the same bytes)
+    const tx = String((payload && payload.payload && payload.payload.transaction) || "");
+    if (!tx) return null;
+    const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode([c.network, c.asset, "svm-tx", tx].join("|")));
+    return "st-" + [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
   const auth = (payload && payload.payload && payload.payload.authorization) || {};
   const from = String(auth.from || "").toLowerCase(), nonce = String(auth.nonce || "").toLowerCase();
   if (!/^0x[0-9a-f]{40}$/.test(from) || !/^0x[0-9a-f]{64}$/.test(nonce)) return null;
@@ -2837,6 +2854,13 @@ export async function recordPaidAnswer(c, ref, key, receiptId, response) {
   try { const u = await db.prepare("UPDATE settled_payments SET receipt_id = ?, response = ?, updated_at = ? WHERE key = ? AND response IS NULL").bind(receiptId || null, JSON.stringify(stored), new Date().toISOString(), key).run(); return !!(u && u.meta && u.meta.changes); } catch (_) { return false; }
 }
 export async function verifyAndSettle(c, payload, url, paidPathOrOpts = false) {
+  if (isSvmPayload(payload) && !(c && c.svm)) { // svm: only where the Solana option is on AND offered for this route
+    const s = solanaFor(c, url);
+    if (!s) return { ok: false, reason: `unsupported scheme or network (exact on ${c.network} only)` };
+    const bad = checkSvmPayload(payload, c, s);
+    if (bad) return { ok: false, reason: bad };
+    c = solanaView(c, s);
+  }
   const bind = paidPathOrOpts && typeof paidPathOrOpts === "object" && paidPathOrOpts.bind ? paidPathOrOpts.bind : null;
   const db = typeof c.settleStore === "function" ? c.settleStore() : null;
   const key = db ? await settlementKey(c, payload) : null;
@@ -5329,6 +5353,20 @@ async function handleRecheck(req, env, ctx, { b, target, ref, includeCurrent, cd
 
 // 0.40.1: what a paid receipt records about the payment we received (all public on-chain data; no headers, no signature)
 export function paymentReceived(access, amountAtomic, c = null) {
+  if (access && isSolana(access.network)) { // svm: paid with the Solana option (base58 payer/tx are case-sensitive)
+    const main = caip(access.network) === caip(SOLANA_MAINNET_CAIP2);
+    return {
+      tier: access.tier,
+      payer: access.payer ? String(access.payer) : null,
+      amount_atomic: String(amountAtomic),
+      amount_usd: access.charged_usd != null ? String(access.charged_usd) : (Number(amountAtomic) / 1e6).toString(),
+      asset: main ? USDC_SOLANA_MAINNET : USDC_SOLANA_DEVNET,
+      network: main ? SOLANA_MAINNET_CAIP2 : SOLANA_DEVNET_CAIP2,
+      settle_tx: access.tx || null,
+      basescan_url: null,
+      explorer_url: access.explorer_url || null,
+    };
+  }
   return {
     tier: access.tier,
     payer: access.payer ? String(access.payer).toLowerCase() : null,

@@ -55,6 +55,10 @@ FACILITATOR_URL = "https://facilitator.payai.network"
 # Enabled for spot-check ONLY (owner-approved 2026-10-23); other routes stay PayAI-only.
 FACILITATOR_PRIMARY = "cdp"
 FACILITATOR_CDP_ROUTES = "/v1/products/endpoint-spot-check"
+# Solana USDC accepts option (worker/src/solana.js; docs/solana-accepts.md). OFF: no SOLANA_* var is set here, so every
+# 402 is unchanged. SOLANA_PAY = "devnet" | "mainnet" (mainnet enable needs owner approval) + SOLANA_PAY_TO = the brand
+# Solana wallet's public address (wrangler secret put SOLANA_PAY_TO, or a var; never a private key). Optional:
+# SOLANA_PAY_ROUTES (default /v1/products/endpoint-spot-check), SOLANA_FACILITATOR_URL (default PayAI), SOLANA_FEE_PAYER.
 # CDP self-test drill wallet (public address; CDP refuses payer == payTo). Payments from it are labelled self_test.
 DRILL_WALLETS = "0xa880153A381Fc8d9AF0933a4c8a69fA32De6Ef22"
 # agent-tools.cloud ownership proof (descriptor method, https://agent-tools.cloud/docs/claim): per-host public verify tokens,
