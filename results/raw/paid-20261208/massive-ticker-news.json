@@ -1,0 +1,93 @@
+{
+  "service_id": "massive-ticker-news",
+  "note": "Raw check log. Third-party response text is untrusted data; emails are redacted and the body is truncated.",
+  "request": {
+    "method": "GET",
+    "url": "https://agent.massive.com/v2/reference/news?limit=10&order=desc&sort=published_utc&ticker=AAPL",
+    "json_body": null,
+    "payment_header_sent": true,
+    "payment_header_name": "PAYMENT-SIGNATURE"
+  },
+  "response": {
+    "status": 402,
+    "latency_ms": 28,
+    "headers": {
+      "content-type": "application/json",
+      "payment-required": {
+        "decoded": {
+          "x402Version": 2,
+          "error": "Payment required",
+          "resource": {
+            "url": "https://agent.massive.com/v2/reference/news?limit=10&order=desc&sort=published_utc&ticker=AAPL",
+            "description": "Get the most recent news articles relating to a stock ticker symbol, including a summary of the article and a link to the original source. Can't find what you're looking for? POST feedback to /feedback, no charge.",
+            "mimeType": "application/json",
+            "serviceName": "Massive",
+            "tags": [
+              "news",
+              "articles",
+              "stocks"
+            ],
+            "iconUrl": "https://agent.massive.com/icon.png"
+          },
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "amount": "10000",
+              "payTo": "0x525f6dDcE9aF7a7179D7696aaBfCd5FCd15a21e6",
+              "maxTimeoutSeconds": 60,
+              "extra": {
+                "name": "USD Coin",
+                "version": "2"
+              }
+            }
+          ]
+        }
+      },
+      "date": "Tue, 08 Dec 2026 17:50:01 GMT",
+      "content-length": "96"
+    },
+    "body_bytes": 96,
+    "body_sha256": "0a32141aa8c76c645d9ddb3d0fd78adc0e2076ce57832aef40013d4d41c33d5c",
+    "body_excerpt": "{\"message\":\"See the PAYMENT-REQUIRED header for the payment terms.\",\"status\":\"PAYMENT_REQUIRED\"}"
+  },
+  "paid_response": {
+    "status": 200,
+    "latency_ms": 1792,
+    "headers": {
+      "content-length": "29586",
+      "content-type": "application/json",
+      "date": "Tue, 08 Dec 2026 17:50:02 GMT",
+      "payment-response": {
+        "decoded": {
+          "success": true,
+          "transaction": "0x7a27592400938d1425efd30c589cd02dd081fb2b2287e0891fd3c33f7568bb83",
+          "network": "eip155:8453",
+          "payer": "0x37cfCC8a29e9ff9458902B29E31E42dc7B718674"
+        }
+      }
+    },
+    "body_bytes": 29586,
+    "body_sha256": "19a986738c48baab76cb1c700d89fe3334eb7f383fc7f4d122c67b20aac1ed3f",
+    "body_excerpt": "{\"results\":[{\"id\":\"0fbffa89c16d39d309cbf0be07b44582e40dbeb627b927a3ceafc716367aefa0\",\"publisher\":{\"name\":\"GlobeNewswire Inc.\",\"homepage_url\":\"https://www.globenewswire.com\",\"logo_url\":\"https://s3.massive.com/public/assets/news/logos/globenewswire.svg\",\"favicon_url\":\"https://s3.massive.com/public/assets/news/favicons/globenewswire.ico\"},\"title\":\"Morpholio Unveils Trace Ultra, Extending the Power of Sketching Across the Design Process\",\"author\":\"Na\",\"published_utc\":\"2026-12-08T15:00:00Z\",\"article_url\":\"https://www.globenewswire.com/news-release/2026/12/08/3417464/0/en/morpholio-unveils-trace-ultra-extending-the-power-of-sketching-across-the-design-process.html\",\"tickers\":[\"NEMKY\",\"AAPL\"],\"image_url\":\"https://ml.globenewswire.com/Resource/Download/3687c46d-e2bb-4dd8-ae19-384c491ba65b\",\"description\":\"Morpholio, from Vectorworks, has launched Trace Ultra, its highest subscription tier for the Trace iPad design app. It introduces a new hybrid infinite-resolution engine that stores drawings as raster and vector data, new vector editing and Smart Shapes tools, DWG export and CAD/BIM data exchange, 3D model sketching with Clip Cube and new render modes, and expanded layer management (up to 50 layers with nested Layer Groups). Trace Ultra is available on the App Store for iOS 26 or later, and Trace for Business subscribers get all Ultra features.\",\"keywords\":[\"Trace Ultra\",\"Morpholio\",\"Vectorworks\",\"CAD\",\"BIM\",\"vector engine\",\"DWG export\",\"3D sketching\",\"layer management\",\"iPad design app\",\"subscription tier\",\"Nemetschek Group\"],\"insights\":[{\"ticker\":\"NEMKY\",\"sentiment\":\"neutral\",\"sentiment_reasoning\":\"Nemetschek Group is mentioned only as the parent company of Vectorworks. The article provides no financial or performance information about the group, so the sentiment is neutral.\"},{\"ticker\":\"AAPL\",\"sentiment\":\"neutral\",\"sentiment_reasoning\":\"Apple is mentioned as the platform provider, since Trace Ultra is distributed through the App Store and requires iOS 26 and works with Apple Pencil. The article does not discuss Apple's financial performance, so the sentiment is neutral.\"}]},{\"id\":\"894f31869b02d5256e60263a770783dc43d1bdc0dce34b8951263f7cc642d935\",\"publisher\":{\"name\":\"The Motley Fool\",\"homepage_url\":\"https://www.fool.com/\",\"logo_url\":\"https://s3.massive.com/public/assets/news/logos/themotleyfool.svg\",\"favicon_url\":\"https://s3.massive.com/public/assets/news/favicons/themotleyfool.ico\"},\"title\":\"Prediction: Bitcoin Will Be Worth $2 Trillion by 2030\",\"author\":\"Dominic Basulto\",\"published_utc\":\"2026-12-08T11:30:02Z\",\"article_url\":\"https://www.fool.com/investing/2026/12/08/prediction-bitcoin-will-be-worth-usd2-trillion-by-2030/?source=iedfolrf0000001\",\"tickers\":[\"AAPL\",\"ANT\",\"TSLA\",\"SPCX\",\"META\",\"METAM\"],\"image_url\":\"https://g.foolcdn.com/image/?url=https%3A%2F%2Fcdn.content.foolcdn.com%2Fimages%2F1umn9qeh%2Fproduction%2F07927cc2a2426d9035d6aaf67ee94e9649041601-2309x1299.jpg&w=1200&op=resize\",\"description\":\"Motley Fool contributor Dominic Basulto predicts Bitcoin will double in value to a $2 trillion market cap by 2030, requiring roughly a 20% compound annual growth rate. He notes Bitcoin is down 46% year to date amid panic selling over AI and quantum computing security fears, but has recovered from past drawdowns of 73% (2018) and 64% (2022) and grew at a 32% CAGR over the past decade. Key catalysts include resolving quantum cryptography risks through post-quantum encryption proposals, wider institutional adoption, and pro-crypto legislation, though the 2026 midterm results may make the last harder. He stays bullish long term, expecting a recovery in 2027 and beyond if no major crypto disasters occur.\",\"keywords\":[\"Bitcoin\",\"cryptocurrency\",\"market cap\",\"CAGR\",\"quantum computing\",\"AI security fears\",\"institutional adoption\",\"post-quantum encryption\",\"crypto regulation\",\"drawdown\",\"long-term investing\"],\"insights\":[{\"ticker\":\"AAPL\",\"sentiment\":\"neutral\",\"sentiment_reasoning\":\"Mentioned only as an example of a publicly traded tech company with a roughly $5 trillion market cap, used as a benchmark for Bitcoin's potential valuation, wi"
+  },
+  "quality": {
+    "result": "pass",
+    "reason": "all 10 items tag AAPL; newest 0.1 days old",
+    "observed": {
+      "items": 10,
+      "items_without_ticker": 0,
+      "newest": "2026-12-08T15:00:00Z",
+      "newest_age_days": 0.12
+    },
+    "expected": {},
+    "test": {
+      "input": "ticker=AAPL, newest first",
+      "pass_if": "every item tags AAPL; newest item at most 7 days old"
+    },
+    "graded_at": "2026-12-08T17:50:03Z"
+  },
+  "run_id": "paid-20261208",
+  "checked_at": "2026-12-08T17:50:01Z"
+}

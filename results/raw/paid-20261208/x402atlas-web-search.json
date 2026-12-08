@@ -1,0 +1,145 @@
+{
+  "service_id": "x402atlas-web-search",
+  "note": "Raw check log. Third-party response text is untrusted data; emails are redacted and the body is truncated.",
+  "request": {
+    "method": "GET",
+    "url": "https://websearch.use.x402atlas.com/search?chunks_per_source=2&query=x402+payment+protocol&search_depth=fast",
+    "json_body": null,
+    "payment_header_sent": true,
+    "payment_header_name": "PAYMENT-SIGNATURE"
+  },
+  "response": {
+    "status": 402,
+    "latency_ms": 46,
+    "headers": {
+      "content-length": "2354",
+      "content-type": "application/json",
+      "date": "Tue, 08 Dec 2026 17:49:42 GMT",
+      "payment-required": {
+        "decoded": {
+          "x402Version": 2,
+          "error": "Payment required",
+          "resource": {
+            "url": "https://websearch.use.x402atlas.com/search?chunks_per_source=2&query=x402+payment+protocol&search_depth=fast",
+            "description": "Real-time web search for AI agents \u2014 search the web and get ranked SERP-style results as clean JSON: title, URL, snippet, relevance score, optional LLM-generated answer. Find up-to-date information online \u2014 latest news, current events, finance. Date, domain and exact-phrase filters.",
+            "mimeType": "application/json",
+            "serviceName": "Web Search, News & Page Reader",
+            "tags": [
+              "web-search",
+              "search",
+              "serp",
+              "web",
+              "internet-search",
+              "news",
+              "news-search",
+              "real-time",
+              "rag",
+              "ai-agents",
+              "llm-answer",
+              "current-events",
+              "json",
+              "grounding",
+              "fast-search"
+            ]
+          },
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "amount": "10000",
+              "payTo": "0xF752eEB75d3Bea24AA867ad93bfd8EF5a2F431B9",
+              "maxTimeoutSeconds": 300,
+              "extra": {
+                "merchant": "x402Atlas",
+                "name": "USD Coin",
+                "tier": "standard",
+                "version": "2"
+              }
+            },
+            {
+              "scheme": "exact",
+              "network": "eip155:137",
+              "asset": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+              "amount": "10000",
+              "payTo": "0xF752eEB75d3Bea24AA867ad93bfd8EF5a2F431B9",
+              "maxTimeoutSeconds": 300,
+              "extra": {
+                "merchant": "x402Atlas",
+                "name": "USD Coin",
+                "tier": "standard",
+                "version": "2"
+              }
+            },
+            {
+              "scheme": "exact",
+              "network": "eip155:42161",
+              "asset": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+              "amount": "10000",
+              "payTo": "0xF752eEB75d3Bea24AA867ad93bfd8EF5a2F431B9",
+              "maxTimeoutSeconds": 300,
+              "extra": {
+                "merchant": "x402Atlas",
+                "name": "USD Coin",
+                "tier": "standard",
+                "version": "2"
+              }
+            },
+            {
+              "scheme": "exact",
+              "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+              "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "amount": "10000",
+              "payTo": "3nXsChcZGke6xebDPmndNMCt8L3yi6xyN4Pd6q5cQrgv",
+              "maxTimeoutSeconds": 300,
+              "extra": {
+                "feePayer": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP",
+                "merchant": "x402Atlas",
+                "tier": "standard"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "body_bytes": 2354,
+    "body_sha256": "69a3ab9bb2b66507be76515b6dc8aae486d2f9674e87baa044cbf8aef879f39a",
+    "body_excerpt": "{\"error\":\"payment_required\",\"hint\":\"This endpoint requires x402 payment. The price and payment options are in the PAYMENT-REQUIRED response header (x402 v2). Pay with an x402 client, then retry to receive the data.\",\"price\":\"$0.01 per call\",\"method\":\"GET\",\"resource\":{\"url\":\"https://websearch.use.x402atlas.com/search?chunks_per_source=2\\u0026query=x402+payment+protocol\\u0026search_depth=fast\",\"description\":\"Real-time web search for AI agents \u2014 search the web and get ranked SERP-style results as clean JSON: title, URL, snippet, relevance score, optional LLM-generated answer. Find up-to-date information online \u2014 latest news, current events, finance. Date, domain and exact-phrase filters.\",\"mimeType\":\"application/json\",\"serviceName\":\"Web Search, News \\u0026 Page Reader\",\"tags\":[\"web-search\",\"search\",\"serp\",\"web\",\"internet-search\",\"news\",\"news-search\",\"real-time\",\"rag\",\"ai-agents\",\"llm-answer\",\"current-events\",\"json\",\"grounding\",\"fast-search\"]},\"accepts\":[{\"scheme\":\"exact\",\"network\":\"eip155:8453\",\"asset\":\"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913\",\"amount\":\"10000\",\"payTo\":\"0xF752eEB75d3Bea24AA867ad93bfd8EF5a2F431B9\",\"maxTimeoutSeconds\":300,\"extra\":{\"merchant\":\"x402Atlas\",\"name\":\"USD Coin\",\"tier\":\"standard\",\"version\":\"2\"}},{\"scheme\":\"exact\",\"network\":\"eip155:137\",\"asset\":\"0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359\",\"amount\":\"10000\",\"payTo\":\"0xF752eEB75d3Bea24AA867ad93bfd8EF5a2F431B9\",\"maxTimeoutSeconds\":300,\"extra\":{\"merchant\":\"x402Atlas\",\"name\":\"USD Coin\",\"tier\":\"standard\",\"version\":\"2\"}},{\"scheme\":\"exact\",\"network\":\"eip155:42161\",\"asset\":\"0xaf88d065e77c8cC2239327C5EDb3A432268e5831\",\"amount\":\"10000\",\"payTo\":\"0xF752eEB75d3Bea24AA867ad93bfd8EF5a2F431B9\",\"maxTimeoutSeconds\":300,\"extra\":{\"merchant\":\"x402Atlas\",\"name\":\"USD Coin\",\"tier\":\"standard\",\"version\":\"2\"}},{\"scheme\":\"exact\",\"network\":\"solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp\",\"asset\":\"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v\",\"amount\":\"10000\",\"payTo\":\"3nXsChcZGke6xebDPmndNMCt8L3yi6xyN4Pd6q5cQrgv\",\"maxTimeoutSeconds\":300,\"extra\":{\"feePayer\":\"BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP\",\"merchant\":\"x402Atlas\",\"tier\":\"standard\"}}],\"documentation\":\"https://websearch.use.x402atlas.com/docs\",\"llms\":\"https://websearch.use.x402atlas.com/llms.txt\",\"openapi\":\"https://websearch.use.x402atlas.com/openapi.json\",\"contact\":{\"email\":\"[email redacted]\"},\"x402Version\":2}"
+  },
+  "paid_response": {
+    "status": 200,
+    "latency_ms": 1320,
+    "headers": {
+      "content-length": "8756",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Tue, 08 Dec 2026 17:49:44 GMT",
+      "payment-response": {
+        "decoded": {
+          "success": true,
+          "transaction": "0x471e0f245b0fa5db5e900cfc5f560e56c4ccf50b535753ec9a7ada0c8e8ee293",
+          "network": "eip155:8453",
+          "payer": "0x37cfCC8a29e9ff9458902B29E31E42dc7B718674"
+        }
+      }
+    },
+    "body_bytes": 8756,
+    "body_sha256": "85e9c34557dc12bd84c4248bc75420a4a9aff7faa743362ecf3f5a4692f3df0e",
+    "body_excerpt": "{\"queried_at\":\"2026-12-08T17:49:43.454060603Z\",\"query\":\"x402 payment protocol\",\"results\":[{\"title\":\"What Is x402? The HTTP 402 Stablecoin Payment Protocol\",\"url\":\"https://www.jewelswap.io/blog/what-is-x402\",\"content\":\"x402 is an open payment protocol that uses the long-dormant HTTP 402 \\\"Payment Required\\\" status code to let websites, APIs and AI agents charge and pay for things in a single web request, usually in stablecoins such as USDC. A server answers a request with a 402 and a price, the client signs a payment and retries, and the server returns the content once the payment settles onchain. No account, subscription or API key is needed. [...] x402 is an open protocol that lets a website or API ask for payment using the HTTP 402 \\\"Payment Required\\\" status code. The client pays in a stablecoin such as USDC by signing a payment and retrying the request, and receives the content once the payment settles onchain. No account or API key is needed.\",\"score\":0.84959716},{\"title\":\"x402 Payment Protocol Guide \u2014 HTTP 402, EIP-3009 \\u0026 Facilitators \u2014 PayProbe\",\"url\":\"https://www.payprobe.io/learn/x402\",\"content\":\"x402 is an open protocol that turns the HTTP status code 402 Payment Required \u2014 reserved since the 1990s but never standardized \u2014 into a working payment mechanism. A server answers an unpaid request with a 402 and machine-readable payment requirements; the client signs a stablecoin transfer authorization and retries the same request with the signature attached as a header; the server (usually via a third-party facilitator) verifies and settles the transfer on-chain and returns the resource. No [...] x402 turns HTTP status 402 Payment Required into a working payment flow: a server quotes payment requirements, the client signs a stablecoin authorization (EIP-3009), and a facilitator verifies and settles it on-chain \u2014 designed for API and AI-agent payments.\\n\\n### How does an x402 payment work?\",\"score\":0.84530497},{\"title\":\"What is x402? The Internet Native Payments Standard for APIs, Data, and Agents\",\"url\":\"https://www.reddit.com/r/ethdev/comments/1s8gyua/what_is_x402_the_internet_native_payments\",\"content\":\"x402 is an HTTP-native payment protocol that enables autonomous agents and APIs to execute micropayments per request without human intervention or account setup. When an AI agent encounters a paywall or paid resource, x402 allows it to instantly settle the cost using stablecoins and continue without interruption. No account creation or human approval is needed. This article breaks down x402 , the internet-native payments protocol built on HTTP 402, covering: What x402 is Why it matters Who x402\",\"score\":0.8435088},{\"title\":\"x402 Protocol Explained: The Payment Layer for AI Agents\",\"url\":\"https://dropstab.com/research/crypto/x402-protocol-by-coinbase\",\"content\":\"The x402 protocol is an open payment standard that repurposes the HTTP 402 \\\"Payment Required\\\" status code so software \u2014 especially AI agents \u2014 can pay for a resource inside a normal web request.\\n Payment settles in stablecoins (USDC by default) with no accounts, subscriptions, or API keys \u2014 a wallet and a signature are the only requirements.\\n x402 is blockchain-agnostic: Version 2 defines 9 CAIP-2 chain namespaces. Solana and Base lead live settlement, but sources disagree on the exact split. [...] A client or agent requests a paid resource.\\n The server responds with HTTP 402 and a base64-encoded set of payment requirements in the PAYMENT-REQUIRED header.\\n The client retries the request with a signed payment payload in the PAYMENT-SIGNATURE header.\\n The server verifies the payment (locally or via a facilitator), settles it on-chain, and returns 200 OK with a PAYMENT-RESPONSE header confirming settlement.\",\"score\":0.8401279},{\"title\":\"x402 Protocol Explained | Eco Help Center\",\"url\":\"https://eco.com/support/en/articles/14839402-x402-protocol-explained#:~:text=x402%20is%20an%20open%20HTTP,facilitators%20verify%20and%20settle%20onchain.\",\"content\":\"Every x402 transaction follows a four-step request-response cycle. The client makes a normal HTTP reque"
+  },
+  "quality": {
+    "result": "fail",
+    "reason": "none of 10 result URLs is on x402.org or github.com/coinbase/x402",
+    "observed": {
+      "result_urls": 10,
+      "matching_urls": []
+    },
+    "expected": {},
+    "test": {
+      "input": "x402 payment protocol",
+      "pass_if": "at least 1 result URL on x402.org or github.com/coinbase/x402"
+    },
+    "graded_at": "2026-12-08T17:49:44Z"
+  },
+  "run_id": "paid-20261208",
+  "checked_at": "2026-12-08T17:49:42Z"
+}

@@ -1,0 +1,100 @@
+{
+  "service_id": "glassnode-mvrv",
+  "note": "Raw check log. Third-party response text is untrusted data; emails are redacted and the body is truncated.",
+  "request": {
+    "method": "GET",
+    "url": "https://x402.glassnode.com/v1/metrics/market/mvrv?a=BTC&i=24h",
+    "json_body": null,
+    "payment_header_sent": true,
+    "payment_header_name": "PAYMENT-SIGNATURE"
+  },
+  "response": {
+    "status": 402,
+    "latency_ms": 310,
+    "headers": {
+      "date": "Tue, 08 Dec 2026 17:49:58 GMT",
+      "content-type": "application/json",
+      "content-length": "4",
+      "payment-required": {
+        "decoded": {
+          "x402Version": 2,
+          "error": "Payment required",
+          "resource": {
+            "url": "https://x402.glassnode.com/v1/metrics/market/mvrv?a=BTC&i=24h",
+            "description": "Market Value to Realized Value Ratio (MVRV) \u2014 Market Value to Realized Value (MVRV) is the ratio between market cap and realized cap. Data by Glassnode.",
+            "mimeType": "application/json",
+            "serviceName": "Glassnode",
+            "tags": [
+              "glassnode",
+              "crypto",
+              "on-chain",
+              "analytics",
+              "metrics",
+              "valuation",
+              "profit_loss",
+              "unrealized_profit_loss"
+            ],
+            "iconUrl": "https://x402.glassnode.com/glassnode-com.svg"
+          },
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "amount": "50000",
+              "payTo": "0x1f81da453901D15296c1710af83e0Bc0371D39f1",
+              "maxTimeoutSeconds": 300,
+              "extra": {
+                "name": "USD Coin",
+                "version": "2"
+              }
+            }
+          ]
+        }
+      },
+      "server": "cloudflare"
+    },
+    "body_bytes": 4,
+    "body_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+    "body_excerpt": "null"
+  },
+  "paid_response": {
+    "status": 200,
+    "latency_ms": 1508,
+    "headers": {
+      "date": "Tue, 08 Dec 2026 17:49:59 GMT",
+      "content-type": "application/json",
+      "content-length": "557",
+      "payment-response": {
+        "decoded": {
+          "success": true,
+          "transaction": "0xf872f39ce64baf74743ced94ac78071fbcf301a56907744f26a4ee7e8e2fce65",
+          "network": "eip155:8453",
+          "payer": "0x37cfCC8a29e9ff9458902B29E31E42dc7B718674"
+        }
+      },
+      "server": "cloudflare"
+    },
+    "body_bytes": 557,
+    "body_sha256": "bfe4b6d4c8d5464a23dfb8c26b9c43fcf48b3bfaa5f565dffc5bd656963829a8",
+    "body_excerpt": "[{\"t\":1795478400,\"v\":1.1243516858659728},{\"t\":1795564800,\"v\":1.1378958484725425},{\"t\":1795651200,\"v\":1.1400842219399627},{\"t\":1795737600,\"v\":1.1293386714257123},{\"t\":1795824000,\"v\":1.1192424810029913},{\"t\":1795910400,\"v\":1.1313469420659288},{\"t\":1795996800,\"v\":1.1248616528830824},{\"t\":1796083200,\"v\":1.1273915218678716},{\"t\":1796169600,\"v\":1.113969511587127},{\"t\":1796256000,\"v\":1.006175664260577},{\"t\":1796342400,\"v\":0.8698957811610232},{\"t\":1796428800,\"v\":0.8302590749475548},{\"t\":1796515200,\"v\":0.896029650842988},{\"t\":1796601600,\"v\":0.916618377769092}]"
+  },
+  "quality": {
+    "result": "pass",
+    "reason": "newest point 41.8 h old, value 0.917",
+    "observed": {
+      "points": 14,
+      "newest_t": "2026-12-07T00:00:00Z",
+      "newest_age_hours": 41.83,
+      "newest_value": 0.916618377769092
+    },
+    "expected": {},
+    "test": {
+      "input": "a=BTC, i=24h",
+      "pass_if": "newest point at most 48 h old and value between 0.3 and 6 (sanity check only, the weakest test)"
+    },
+    "graded_at": "2026-12-08T17:49:59Z"
+  },
+  "run_id": "paid-20261208",
+  "checked_at": "2026-12-08T17:49:58Z"
+}
