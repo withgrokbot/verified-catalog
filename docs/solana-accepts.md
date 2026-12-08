@@ -59,3 +59,12 @@ The amount is always the route's USDC price, so it matches the Base entry (USDC 
    every payment with `invalid_exact_svm_recipient_ata_missing` (seen live on devnet).
 4. Set `SOLANA_PAY = "mainnet"` only after owner approval. Redeploy, then confirm the spot-check 402 lists both
    entries.
+
+## Review fixes
+
+- **Idempotency key:** a Solana payment is keyed by the transaction's identity: the message plus the buyer's signature over it. The key doesn't change when the base64 is re-encoded (base64url, missing padding, whitespace), or when the facilitator's fee-payer signature slot differs. A re-encoded copy of a settled payment replays the stored answer and is never settled again.
+- **`SOLANA_PAY_TO` / `SOLANA_FEE_PAYER`:** these must be base58 that decodes to exactly 32 bytes, otherwise the option stays off.
+- **Pending payments:** the Solana on-chain transaction id is the fee payer's signature, which the buyer's copy doesn't carry. So the Worker looks up the buyer's last 25 transactions on Solana RPC (`getSignaturesForAddress`, read-only) and matches the buyer's signature and the message. `SOLANA_RPC_URL` overrides the RPC; the default is the public devnet or mainnet RPC.
+  - If it finds the transaction, the payment is settled (or, if it failed on chain, refused as "nothing was charged").
+  - If it doesn't find it, the payment stays 503 "pending" for up to 180 s (`SVM_PENDING_WINDOW_S`). After that, if `isBlockhashValid` says the blockhash is dead, the pending row is released. The buyer gets a retryable "payment not settled … Retry with a new payment" refusal, not a 503.
+  - If the RPC errors, the payment stays pending.
