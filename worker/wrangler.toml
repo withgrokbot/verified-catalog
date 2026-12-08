@@ -212,6 +212,12 @@ dataset = "vc_lookups"
 binding = "FUNNEL"
 dataset = "vc_funnel"
 
+# Traffic measurement: one point per /brand/ asset load (the logo a rendered page fetches), so the traffic report can tell
+# clients that rendered a page from ones that only fetched HTML. Same salted client hash as vc_lookups. Measurement only.
+[[analytics_engine_datasets]]
+binding = "TRAFFIC"
+dataset = "vc_traffic"
+
 # Free-quota counter: one SQLite-backed Durable Object per client key (Workers free plan).
 [[durable_objects.bindings]]
 name = "QUOTA"
