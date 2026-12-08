@@ -71,6 +71,7 @@ export function checkSvmPayload(payload, c, s) {
   if (String(a.asset || "") !== s.asset) return `asset is not USDC on ${s.label}`;
   const tx = payload.payload && payload.payload.transaction;
   if (typeof tx !== "string" || !/^[A-Za-z0-9+/_-]{40,}={0,2}$/.test(tx.replace(/\s+/g, "")) || tx.length > 4096) return "payload.transaction is not a base64 Solana transaction";
+  if (!parseSvmTransaction(tx)) return "payload.transaction is not a well-formed Solana transaction (legacy or v0, no trailing bytes)";
   return "";
 }
 // The route config re-pointed at the Solana option: same price, Solana network/asset/payTo, its own facilitator,
@@ -86,7 +87,7 @@ export function solanaView(c, s) {
     explorer: "https://explorer.solana.com",
     facilitator: s.facilitator,
     facilitatorChain: () => [],
-    chainCheck: (q) => svmChainCheck({ svm: s }, q), // review fix: read-only devnet/mainnet RPC recheck of the buyer signature
+    chainCheck: (q) => svmChainCheck({ svm: s, priceAtomic: c.priceAtomic }, q), // read-only RPC recheck of the buyer signature
     svm: s,
   };
 }
@@ -141,8 +142,9 @@ function readShortVec(b, o) {
   }
   return null;
 }
-// Parse a base64 Solana wire transaction: signature slots, static account keys, recent blockhash, message bytes.
-// Returns null if it is not a well-formed transaction.
+// Parse a base64 Solana wire transaction (legacy or v0 only): signature slots, static account keys, recent blockhash,
+// instructions, and the message bytes. The WHOLE buffer must be consumed: a message with bytes left over, a signature
+// count that differs from the header, or an index out of range is not a transaction (null). Returns null on any of these.
 export function parseSvmTransaction(b64) {
   let b;
   try { b = b64ToBytes(b64); } catch (_) { return null; }
@@ -156,21 +158,49 @@ export function parseSvmTransaction(b64) {
   const message = b.slice(o);
   let mo = 0, version = "legacy";
   if (message[0] & 0x80) { version = message[0] & 0x7f; mo = 1; }
+  if (version !== "legacy" && version !== 0) return null; // v1 and later layouts are not parsed (this option advertises none)
   if (mo + 3 > message.length) return null;
   const numSigners = message[mo];
+  if (numSigners !== n.val) return null;
   mo += 3;
   const k = readShortVec(message, mo);
-  if (!k || k.val < 1) return null;
+  if (!k || k.val < numSigners || k.val > 64) return null;
   mo = k.next;
   if (mo + 32 * k.val + 32 > message.length) return null;
   const keys = [];
   for (let i = 0; i < k.val; i++) keys.push(bytesToB58(message.slice(mo + 32 * i, mo + 32 * (i + 1))));
   mo += 32 * k.val;
   const blockhash = bytesToB58(message.slice(mo, mo + 32));
-  const isZero = (s) => s.every((x) => x === 0);
+  mo += 32;
+  const ni = readShortVec(message, mo);
+  if (!ni || ni.val > 64) return null;
+  mo = ni.next;
+  const instructions = [];
+  for (let i = 0; i < ni.val; i++) {
+    if (mo >= message.length) return null;
+    const programIdIndex = message[mo++];
+    const na = readShortVec(message, mo); if (!na) return null; mo = na.next;
+    if (mo + na.val > message.length) return null;
+    const accounts = [...message.slice(mo, mo + na.val)]; mo += na.val;
+    const nd = readShortVec(message, mo); if (!nd) return null; mo = nd.next;
+    if (mo + nd.val > message.length) return null;
+    const data = message.slice(mo, mo + nd.val); mo += nd.val;
+    instructions.push({ programIdIndex, accounts, data });
+  }
+  let lookups = 0;
+  if (version === 0) {
+    const nl = readShortVec(message, mo); if (!nl || nl.val > 16) return null; mo = nl.next;
+    for (let i = 0; i < nl.val; i++) {
+      if (mo + 32 > message.length) return null; mo += 32;
+      for (let j = 0; j < 2; j++) { const x = readShortVec(message, mo); if (!x) return null; mo = x.next; if (mo + x.val > message.length) return null; mo += x.val; }
+    }
+    lookups = nl.val;
+  }
+  if (mo !== message.length) return null; // trailing bytes
+  const isZero = (x) => x.every((y) => y === 0);
   // signer i's signature is signatures[i]; signer 0 is the fee payer (the facilitator), empty until it co-signs.
   const signers = keys.slice(0, numSigners).map((address, i) => ({ address, signature: signatures[i] && !isZero(signatures[i]) ? bytesToB58(signatures[i]) : null }));
-  return { version, signatures: signatures.map((s) => (isZero(s) ? null : bytesToB58(s))), signers, feePayer: keys[0], keys, blockhash, messageB64: bytesToB64(message) };
+  return { version, signatures: signatures.map((x) => (isZero(x) ? null : bytesToB58(x))), signers, feePayer: keys[0], keys, blockhash, instructions, lookups, messageB64: bytesToB64(message) };
 }
 const sha256Hex = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 // Identity of a Solana payment for idempotency. Two encodings of the same signed transaction (base64 vs base64url,
@@ -184,47 +214,137 @@ export async function svmTxIdentity(c, txB64) {
   const sigPart = buyerSigs.length ? buyerSigs.join(",") : "nosig:" + allSigs.join(",");
   return "tx:" + (await sha256Hex(p.messageB64)) + "|" + sigPart;
 }
-// Solana pending window: a Solana payment whose settle answer was lost stays "pending" (503) for at most this long after
+// ---------------------------------------------------------------- pending recheck (read-only RPC)
+// Solana pending window: a Solana payment whose settle answer was lost stays "pending" (503) for at least this long after
 // its pending row was written. A blockhash lives ~60-90 s, so after 180 s a transaction that is not on chain can never land.
 export const SVM_PENDING_WINDOW_S = 180;
+// Caps per retry (all RPC is read-only): at most `maxPages` history pages of `pageLimit` signatures, at most `maxTxFetch`
+// getTransaction calls (batches of `batch`), one isBlockhashValid, and `budgetMs` of wall time in total (each call is
+// also cut at `callTimeoutMs`). Worst case 4 + 16 + 1 = 21 calls but never more than the budget. Hitting any cap before the
+// history has been read back past the pending row means "unknown" (stay pending), never "expired".
+export const SVM_RECHECK = Object.freeze({ maxPages: 4, pageLimit: 100, maxTxFetch: 16, batch: 4, budgetMs: 6000, callTimeoutMs: 3000, slackS: 60 });
 const SVM_RPC = Object.freeze({ devnet: "https://api.devnet.solana.com", mainnet: "https://api.mainnet-beta.solana.com" });
-async function rpc(url, method, params, fetchImpl) {
-  const r = await fetchImpl(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(8000) });
-  if (!r.ok) throw new Error("rpc " + r.status);
-  const j = await r.json();
-  if (j.error) throw new Error("rpc error");
-  return j.result;
+const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+const ATA_PROGRAM = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
+const COMPUTE_BUDGET_PROGRAM = "ComputeBudget111111111111111111111111111111";
+const MEMO_PROGRAM = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
+
+// ed25519 curve membership (for PDA derivation): y from the 32 bytes (sign bit cleared), x^2 = (y^2-1)/(d*y^2+1) must be a square.
+const P25519 = (1n << 255n) - 19n;
+const modpow = (b, e, m) => { let r = 1n; b %= m; while (e > 0n) { if (e & 1n) r = (r * b) % m; b = (b * b) % m; e >>= 1n; } return r; };
+const D25519 = ((P25519 - 121665n) * modpow(121666n, P25519 - 2n, P25519)) % P25519;
+function onCurve(bytes) {
+  let y = 0n;
+  for (let i = 31; i >= 0; i--) y = (y << 8n) | BigInt(i === 31 ? bytes[i] & 0x7f : bytes[i]);
+  y %= P25519;
+  const y2 = (y * y) % P25519;
+  const u = (y2 - 1n + P25519) % P25519, v = (D25519 * y2 + 1n) % P25519;
+  if (v === 0n) return false;
+  const x2 = (u * modpow(v, P25519 - 2n, P25519)) % P25519;
+  if (x2 === 0n) return true;
+  return modpow(x2, (P25519 - 1n) / 2n, P25519) === 1n;
 }
-// Read-only recheck of a Solana payment after its settle answer was lost. The on-chain transaction id is the fee payer's
-// signature, which the buyer's copy does not carry, so look up the buyer's recent transactions (getSignaturesForAddress on
-// the buyer signer) and compare each one's non-fee-payer signatures with the buyer's signature in this payload.
-// Then, only once the pending window has passed: if the transaction's blockhash is no longer valid it can never land, so
-// the payment expired (nothing was charged) -> retryable. Otherwise unknown (stay pending).
-export async function svmChainCheck(c, q, { fetchImpl = globalThis.fetch, now = Date.now() } = {}) {
+// The classic-Token associated token account address of (owner, mint): findProgramAddress([owner, TOKEN, mint], ATA_PROGRAM).
+export async function deriveAta(ownerB58, mintB58) {
+  const seeds = [base58Decode(ownerB58), base58Decode(TOKEN_PROGRAM), base58Decode(mintB58)];
+  const prog = base58Decode(ATA_PROGRAM), tail = new TextEncoder().encode("ProgramDerivedAddress");
+  if (seeds.some((x) => !x || x.length !== 32) || !prog) return null;
+  for (let bump = 255; bump >= 0; bump--) {
+    const buf = new Uint8Array(96 + 1 + 32 + tail.length);
+    buf.set(seeds[0], 0); buf.set(seeds[1], 32); buf.set(seeds[2], 64); buf[96] = bump; buf.set(prog, 97); buf.set(tail, 129);
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", buf));
+    if (!onCurve(h)) return bytesToB58(h);
+  }
+  return null;
+}
+const u64le = (u8, o) => { let v = 0n; for (let i = 7; i >= 0; i--) v = (v << 8n) | BigInt(u8[o + i]); return v; };
+// Does this parsed transaction pay exactly our terms? Fee payer = the facilitator's fee payer; exactly one SPL
+// TransferChecked (classic Token program, 6 decimals) of `amount` of `mint` from the buyer's own authority to payTo's
+// associated token account; every other instruction is compute-budget, memo or create-ATA. Static account keys only.
+export async function svmMatchesTerms(p, { feePayer, mint, amount, payTo }) {
+  if (!p || p.lookups > 0 || p.feePayer !== feePayer) return false;
+  const buyer = p.signers[1] && p.signers[1].address;
+  const dest = await deriveAta(payTo, mint);
+  if (!buyer || !dest) return false;
+  let transfers = 0;
+  for (const ix of p.instructions) {
+    const prog = p.keys[ix.programIdIndex];
+    if (prog === COMPUTE_BUDGET_PROGRAM || prog === MEMO_PROGRAM || prog === ATA_PROGRAM) continue;
+    if (prog !== TOKEN_PROGRAM || ix.data.length !== 10 || ix.data[0] !== 12 || ix.accounts.length < 4) return false;
+    const [src, m, dst, auth] = ix.accounts.map((i) => p.keys[i]);
+    if (m !== mint || dst !== dest || auth !== buyer || !src || ix.data[9] !== 6 || u64le(ix.data, 1) !== BigInt(amount)) return false;
+    transfers++;
+  }
+  return transfers === 1;
+}
+
+// Read-only recheck of a Solana payment after its settle answer was lost.
+//  - The on-chain transaction id is the fee payer's signature, which the buyer's copy does not carry, so the buyer signer's
+//    history is read (getSignaturesForAddress, newest first, paged back with `before` until it is older than the pending
+//    row minus slackS). Only entries timed between that point and 300 s after the pending row can be this payment (a
+//    blockhash lives ~90 s), so a busy payer's newer traffic is skipped without a fetch. Each candidate is fetched and
+//    compared: same message, same buyer signature, a fee-payer signature.
+//  - The payload must itself match our terms (fee payer, single TransferChecked of the mint/amount to payTo's ATA);
+//    otherwise nothing is concluded (unknown).
+//  - Found and succeeded -> settled. Found and failed on chain -> failed (nothing moved). Not found -> `expired` ONLY when
+//    absence is proven: the history was read back past the pending row without hitting a cap or error, the pending window
+//    has passed, and the blockhash is no longer valid. Anything else is unknown (the row stays pending).
+export async function svmChainCheck(c, q, { fetchImpl = globalThis.fetch, now = Date.now(), clock = () => Date.now() } = {}) {
   const s = c && c.svm;
   if (!s || !q || !q.tx) return { unknown: true };
   const p = parseSvmTransaction(q.tx);
   const buyer = p && p.signers.slice(1).find((x) => x.signature);
   if (!buyer) return { unknown: true };
-  const url = String(s.rpcUrl || SVM_RPC[s.mode] || SVM_RPC.mainnet);
+  if (!(await svmMatchesTerms(p, { feePayer: s.feePayer, mint: s.asset, amount: c.priceAtomic, payTo: s.payTo }))) return { unknown: true };
+  const K = SVM_RECHECK, url = String(s.rpcUrl || SVM_RPC[s.mode] || SVM_RPC.mainnet);
+  const deadline = clock() + K.budgetMs;
+  const call = async (method, params) => {
+    const left = deadline - clock();
+    if (left <= 0) throw new Error("budget");
+    const r = await fetchImpl(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(Math.min(K.callTimeoutMs, left)) });
+    if (!r.ok) throw new Error("rpc " + r.status);
+    const j = await r.json();
+    if (j.error) throw new Error("rpc error");
+    return j.result;
+  };
+  const createdMs = Date.parse(q.pending_since || "");
+  const horizonMs = createdMs - K.slackS * 1000; // a payment can't land before its pending row existed (minus clock skew)
+  const ceilingMs = createdMs + 300 * 1000; // ...nor later than its blockhash lives (~90 s; 300 s is generous)
+  let complete = false;
   try {
-    const sigs = await rpc(url, "getSignaturesForAddress", [buyer.address, { limit: 25 }], fetchImpl);
-    for (const e of Array.isArray(sigs) ? sigs : []) {
-      const t = await rpc(url, "getTransaction", [e.signature, { encoding: "base64", maxSupportedTransactionVersion: 1 }], fetchImpl);
-      const raw = t && Array.isArray(t.transaction) ? t.transaction[0] : null;
-      const on = raw ? parseSvmTransaction(raw) : null;
-      // the buyer signature must match AND the message must be the same (a signature is over the message)
-      if (!on || !on.signatures.slice(1).includes(buyer.signature) || on.messageB64 !== p.messageB64) continue;
-      if (!on.signatures[0]) continue; // no fee-payer signature: not a landed transaction
-      if (e.err == null && (!t.meta || t.meta.err == null)) return { settled: true, tx: e.signature, payer: buyer.address };
-      return { failed: true }; // landed but failed: nothing was transferred
+    // 1. page the buyer's history back past the pending row
+    const cands = [];
+    let before;
+    for (let page = 0; page < K.maxPages && !complete; page++) {
+      const res = await call("getSignaturesForAddress", [buyer.address, { limit: K.pageLimit, commitment: "confirmed", ...(before ? { before } : {}) }]);
+      const list = Array.isArray(res) ? res : [];
+      for (const e of list) if (e.blockTime == null || !Number.isFinite(horizonMs) || (e.blockTime * 1000 >= horizonMs && e.blockTime * 1000 <= ceilingMs)) cands.push(e);
+      const last = list[list.length - 1];
+      if (!last || list.length < K.pageLimit) complete = true; // history exhausted
+      else if (Number.isFinite(horizonMs) && last.blockTime != null && last.blockTime * 1000 < horizonMs) complete = true; // read back past the pending row
+      else before = last.signature;
     }
-  } catch (_) { return { unknown: true }; }
-  const ageS = (now - Date.parse(q.pending_since || "")) / 1000;
-  if (!Number.isFinite(ageS) || ageS < SVM_PENDING_WINDOW_S) return { unknown: true };
-  try {
-    const v = await rpc(url, "isBlockhashValid", [p.blockhash, { commitment: "confirmed" }], fetchImpl);
+    // 2. fetch candidates (newest first), bounded
+    let truncated = cands.length > K.maxTxFetch;
+    const todo = cands.slice(0, K.maxTxFetch);
+    for (let i = 0; i < todo.length; i += K.batch) {
+      const got = await Promise.all(todo.slice(i, i + K.batch).map(async (e) => ({ e, t: await call("getTransaction", [e.signature, { encoding: "base64", maxSupportedTransactionVersion: 1, commitment: "confirmed" }]) })));
+      for (const { e, t } of got) {
+        const raw = t && Array.isArray(t.transaction) ? t.transaction[0] : null;
+        const on = raw ? parseSvmTransaction(raw) : null;
+        // the buyer signature must match AND the message must be the same (a signature is over the message); the
+        // transaction id is the fee payer's signature and must be present and equal to the listed signature
+        if (!on || on.messageB64 !== p.messageB64 || !on.signatures.slice(1).includes(buyer.signature) || !on.signatures[0] || on.signatures[0] !== e.signature) continue;
+        if (e.err == null && (!t.meta || t.meta.err == null)) return { settled: true, tx: e.signature, payer: buyer.address };
+        return { failed: true }; // landed but failed: nothing was transferred
+      }
+    }
+    if (!complete || truncated) return { unknown: true };
+    // 3. absence proven? the pending window passed AND the blockhash is dead
+    const ageS = (now - createdMs) / 1000;
+    if (!Number.isFinite(ageS) || ageS < SVM_PENDING_WINDOW_S) return { unknown: true };
+    const v = await call("isBlockhashValid", [p.blockhash, { commitment: "confirmed" }]);
     if (v && v.value === false) return { expired: true };
-  } catch (_) { /* stay unknown */ }
+  } catch (_) { /* rpc error, timeout or budget: stay pending */ }
   return { unknown: true };
 }

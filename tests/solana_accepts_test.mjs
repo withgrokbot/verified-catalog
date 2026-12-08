@@ -14,7 +14,8 @@ const SPOT = "https://api.402xagent.com/v1/products/endpoint-spot-check";
 const LOOKUP = "https://api.402xagent.com/v1/lookup/paid";
 const SOL_PAY_TO = "9xQeWvG816bUx9EPjHmaT23yvVM2ZWbrrpZb9PusVFin"; // synthetic base58 test address
 const BUYER = "7EYnhQoR9YM3N7UoaKRoA44Uy8JeaZV3qyouov87awMs"; // synthetic
-const TX_B64 = Buffer.from("synthetic-partially-signed-solana-transaction-bytes-0001").toString("base64");
+const FX = JSON.parse(readFileSync(new URL("./fixtures/svm/devnet_txs.json", import.meta.url), "utf8")); // public devnet transactions, throwaway keys
+const TX_B64 = FX.client_tx_unsettled;
 const SIG = "5" + "h".repeat(86); // synthetic base58 signature
 const ON = { SOLANA_PAY: "devnet", SOLANA_PAY_TO: SOL_PAY_TO };
 const svmPayload = (over = {}, acc = {}) => ({ x402Version: 2, accepted: { scheme: "exact", network: SVM_NETWORKS.devnet, amount: "20000", asset: SVM_USDC.devnet, payTo: SOL_PAY_TO, maxTimeoutSeconds: 300, extra: { feePayer: PAYAI_SVM_FEE_PAYER.devnet }, ...acc }, payload: { transaction: TX_B64 }, ...over });
@@ -209,8 +210,8 @@ test("e2e (spot-check): 402 lists Base + Solana; a Solana payment settles via Pa
 });
 
 // ------------------------------------------------------------------ review fixes
-import { isBase58Addr, base58Decode, parseSvmTransaction, svmTxIdentity, svmChainCheck, SVM_PENDING_WINDOW_S } from "../worker/src/solana.js";
-const FX = JSON.parse(readFileSync(new URL("./fixtures/svm/devnet_txs.json", import.meta.url), "utf8"));
+import { isBase58Addr, base58Decode, parseSvmTransaction, svmTxIdentity, svmChainCheck, svmMatchesTerms, deriveAta, SVM_PENDING_WINDOW_S, SVM_RECHECK } from "../worker/src/solana.js";
+import { SVM_PENDING_EXPIRED, SVM_TX_FAILED } from "../worker/src/lib.js";
 const b64url = (s) => s.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 test("review 2: isBase58Addr accepts only base58 that decodes to exactly 32 bytes", () => {
@@ -262,85 +263,198 @@ test("review 1: a re-encoded copy of a settled Solana payment replays the stored
   } finally { st.restore(); }
 });
 
-// Solana RPC stub for the pending recheck: buyer history + blockhash validity
-function rpcStub({ history = [], valid = true, fail = false } = {}) {
+// ---- review fixes 2 -------------------------------------------------------------------------------------------
+const ON2 = { SOLANA_PAY: "devnet", SOLANA_PAY_TO: FX.payto }; // the devnet payTo the fixtures paid
+const FEE_PAYER = PAYAI_SVM_FEE_PAYER.devnet;
+const clientOf = (b64) => { const b = Buffer.from(b64, "base64"); b.fill(0, 1, 65); return b.toString("base64"); }; // fee-payer slot empty, as the buyer sends it
+const CLIENT_TX = clientOf(FX.settled_tx_onchain_b64);
+const withTrailing = (b64, ...extra) => Buffer.concat([Buffer.from(b64, "base64"), Buffer.from(extra.length ? extra : [0])]).toString("base64");
+const NOW_S = () => Math.floor(Date.now() / 1000);
+
+test("review 1: trailing bytes are rejected by the parser and by checkSvmPayload (real devnet fixture + one 0x00 byte)", () => {
+  assert.ok(parseSvmTransaction(FX.settled_tx_onchain_b64)); assert.ok(parseSvmTransaction(FX.client_tx_unsettled));
+  for (const good of [FX.settled_tx_onchain_b64, FX.client_tx_unsettled]) {
+    assert.equal(parseSvmTransaction(withTrailing(good)), null, "one 0x00 byte appended");
+    assert.equal(parseSvmTransaction(withTrailing(good, 1, 2, 3)), null);
+    assert.equal(parseSvmTransaction(Buffer.from(good, "base64").subarray(0, -1).toString("base64")), null, "truncated");
+  }
+  const on = cfg({ ...baseEnv, ...ON2 });
+  assert.equal(checkPayload(svmPayload({ payload: { transaction: FX.client_tx_unsettled } }, { payTo: FX.payto }), on), "");
+  assert.match(checkPayload(svmPayload({ payload: { transaction: withTrailing(FX.client_tx_unsettled) } }, { payTo: FX.payto }), on), /not a well-formed Solana transaction/);
+  // version 1 / unknown version prefixes and a signature count that differs from the header are not parsed either
+  const v1 = Buffer.from(FX.client_tx_unsettled, "base64"); v1[1 + 64 * 2] = 0x81;
+  assert.equal(parseSvmTransaction(v1.toString("base64")), null);
+  const sigs = Buffer.from(FX.client_tx_unsettled, "base64"); sigs[0] = 1;
+  assert.equal(parseSvmTransaction(sigs.toString("base64")), null);
+});
+
+test("review 3: ATA derivation matches the real devnet token accounts; terms matching is exact", async () => {
+  assert.equal(await deriveAta(FX.payto, SVM_USDC.devnet), "DJipD4RETtBHUY6cv8riTxJcPSFkUuBwP5XtArRw2aWr");
+  assert.equal(await deriveAta(FX.payer, SVM_USDC.devnet), "GqB1F2yfbaNHwy1ut699vQP2xSyaAXp18ACFkbMQwzEB");
+  assert.equal(await deriveAta("not-an-address", SVM_USDC.devnet), null);
+  const terms = { feePayer: FEE_PAYER, mint: SVM_USDC.devnet, amount: "20000", payTo: FX.payto };
+  for (const raw of [FX.client_tx_unsettled, FX.settled_tx_onchain_b64]) {
+    const p = parseSvmTransaction(raw);
+    assert.equal(await svmMatchesTerms(p, terms), true);
+    assert.equal(await svmMatchesTerms(p, { ...terms, feePayer: PAYAI_SVM_FEE_PAYER.mainnet }), false, "another fee payer");
+    assert.equal(await svmMatchesTerms(p, { ...terms, feePayer: FX.payer }), false);
+    assert.equal(await svmMatchesTerms(p, { ...terms, amount: "20001" }), false, "amount");
+    assert.equal(await svmMatchesTerms(p, { ...terms, mint: SVM_USDC.mainnet }), false, "mint");
+    assert.equal(await svmMatchesTerms(p, { ...terms, payTo: FX.payer }), false, "payTo's ATA");
+  }
+  const p = parseSvmTransaction(FX.client_tx_unsettled);
+  const tix = p.instructions.findIndex((ix) => ix.data.length === 10 && ix.data[0] === 12); assert.ok(tix >= 0);
+  const clone = (f) => { const q = { ...p, instructions: p.instructions.map((ix) => ({ ...ix, data: Uint8Array.from(ix.data), accounts: [...ix.accounts] })) }; f(q); return q; };
+  assert.equal(await svmMatchesTerms(clone((q) => q.instructions.push({ ...q.instructions[tix] })), terms), false, "two TransferChecked");
+  assert.equal(await svmMatchesTerms(clone((q) => q.instructions.splice(tix, 1)), terms), false, "no TransferChecked");
+  assert.equal(await svmMatchesTerms(clone((q) => { q.instructions[tix].data[1] ^= 1; }), terms), false, "amount bytes changed");
+  assert.equal(await svmMatchesTerms(clone((q) => { q.instructions[tix].accounts[2] = q.instructions[tix].accounts[0]; }), terms), false, "destination is not payTo's ATA");
+  assert.equal(await svmMatchesTerms(clone((q) => { q.instructions[tix].data[9] = 9; }), terms), false, "decimals");
+  assert.equal(await svmMatchesTerms(clone((q) => q.instructions.push({ programIdIndex: 0, accounts: [], data: new Uint8Array(4) })), terms), false, "an unknown instruction");
+  assert.equal(await svmMatchesTerms(clone((q) => { q.lookups = 1; }), terms), false, "address-table lookups");
+});
+
+// RPC stub: history entries {sig, raw, err, t (blockTime, s)}; honours limit/before; counts calls; optional fake clock
+function rpcStub({ history = [], valid = true, fail = false, clock = null, tickMs = 0 } = {}) {
   const calls = [];
   const impl = async (u, init) => {
     const b = JSON.parse(init.body); calls.push(b.method);
+    if (clock) clock.t += tickMs;
     if (fail) throw new TypeError("fetch failed");
-    if (b.method === "getSignaturesForAddress") return Response.json({ result: history.map((h) => ({ signature: h.sig, err: h.err ?? null })) });
-    if (b.method === "getTransaction") { const h = history.find((x) => x.sig === b.params[0]); return Response.json({ result: h ? { transaction: [h.raw, "base64"], meta: { err: h.err ?? null } } : null }); }
+    if (b.method === "getSignaturesForAddress") {
+      const o = b.params[1] || {}; let list = history;
+      if (o.before) list = list.slice(list.findIndex((h) => h.sig === o.before) + 1);
+      return Response.json({ result: list.slice(0, o.limit || 1000).map((h) => ({ signature: h.sig, err: h.err ?? null, blockTime: h.t ?? null })) });
+    }
+    if (b.method === "getTransaction") { const h = history.find((x) => x.sig === b.params[0]); return Response.json({ result: h && h.raw ? { transaction: [h.raw, "base64"], meta: { err: h.err ?? null } } : null }); }
     if (b.method === "isBlockhashValid") return Response.json({ result: { value: valid } });
     throw new Error("unexpected rpc " + b.method);
   };
   return { impl, calls };
 }
-const svmC = () => { const env = { ...baseEnv, ...ON }; return { ...cfg(env), svm: solanaCfg(env) }; };
+const svmC = () => ({ svm: solanaCfg(ON2), priceAtomic: "20000" });
+const filler = (n, t, from = 0) => Array.from({ length: n }, (_, i) => ({ sig: "fill" + (from + i), raw: null, t }));
+const OURS = (t, over = {}) => ({ sig: FX.settled_tx_signature, raw: FX.settled_tx_onchain_b64, t, ...over });
+const created = (ageS) => new Date(Date.now() - ageS * 1000).toISOString();
+const Q = (ageS, tx = CLIENT_TX) => ({ tx, pending_since: created(ageS) });
+const calls = (r, m) => r.calls.filter((x) => x === m).length;
 
-test("review 3: svmChainCheck finds the settled tx by the buyer signature; failed tx; unknown inside the window; expired after it", async () => {
-  const c = svmC();
-  const q = (ageS) => ({ tx: FX.client_tx_unsettled, pending_since: new Date(Date.now() - ageS * 1000).toISOString() });
-  // the client fixture and the on-chain fixture are different transactions: emulate "found" with the client tx as if on chain
-  let r = rpcStub({ history: [{ sig: "sigA", raw: FX.client_tx_unsettled }] });
-  let out = await svmChainCheck(c, q(5), { fetchImpl: r.impl });
-  // client copy has no fee-payer signature, so the on-chain id is unknown from it: settled only if the on-chain copy carries one
-  assert.equal(out.unknown, true);
-  r = rpcStub({ history: [{ sig: FX.settled_tx_signature, raw: FX.settled_tx_onchain_b64 }] });
-  // build a client-like payload from the on-chain tx by clearing the fee-payer slot
-  const clientCopy = Buffer.from(FX.settled_tx_onchain_b64, "base64"); clientCopy.fill(0, 1, 65);
-  out = await svmChainCheck(c, { ...q(5), tx: clientCopy.toString("base64") }, { fetchImpl: r.impl });
+test("review 2: paging: a busy payer's newer traffic is skipped and the payment is found on a later page", async () => {
+  const t0 = NOW_S() - 100; // pending row created ~100 s ago; the payment landed 5 s after it
+  const history = [...filler(100, t0 + 600), ...filler(100, t0 + 500, 100), OURS(t0 + 5), ...filler(30, t0 - 5000, 300)];
+  const r = rpcStub({ history });
+  const out = await svmChainCheck(svmC(), Q(100), { fetchImpl: r.impl });
   assert.deepEqual([out.settled, out.tx, out.payer], [true, FX.settled_tx_signature, FX.payer]);
-  r = rpcStub({ history: [{ sig: FX.settled_tx_signature, raw: FX.settled_tx_onchain_b64, err: { InstructionError: [1, "x"] } }] });
-  out = await svmChainCheck(c, { ...q(5), tx: clientCopy.toString("base64") }, { fetchImpl: r.impl });
-  assert.equal(out.failed, true);
-  r = rpcStub({ history: [], valid: false });
-  assert.equal((await svmChainCheck(c, q(SVM_PENDING_WINDOW_S - 30), { fetchImpl: r.impl })).unknown, true, "inside window: pending");
-  assert.equal(r.calls.includes("isBlockhashValid"), false);
-  assert.equal((await svmChainCheck(c, q(SVM_PENDING_WINDOW_S + 30), { fetchImpl: r.impl })).expired, true, "after window + dead blockhash: expired");
-  r = rpcStub({ history: [], valid: true });
-  assert.equal((await svmChainCheck(c, q(SVM_PENDING_WINDOW_S + 30), { fetchImpl: r.impl })).unknown, true, "after window but blockhash alive: pending");
-  r = rpcStub({ fail: true });
-  assert.equal((await svmChainCheck(c, q(SVM_PENDING_WINDOW_S + 30), { fetchImpl: r.impl })).unknown, true, "rpc error: pending");
+  assert.equal(calls(r, "getSignaturesForAddress"), 3, "paged with before");
+  assert.equal(calls(r, "getTransaction"), 1, "newer entries are not fetched");
 });
 
-test("review 3: a Solana pending row no longer stays 503 forever: recheck finds it settled, or after the window it expires to a retryable 402-style refusal", async () => {
-  const clientCopy = Buffer.from(FX.settled_tx_onchain_b64, "base64"); clientCopy.fill(0, 1, 65);
-  const payload = svmPayload({ payload: { transaction: clientCopy.toString("base64") } });
+test("review 2: not found: a busy payer pushing past the page cap, or too many candidates, is never expired", async () => {
+  const t0 = NOW_S() - 400;
+  const age = SVM_PENDING_WINDOW_S + 300;
+  // 4 full pages of recent traffic: the history never reaches back past the pending row
+  let r = rpcStub({ history: filler(500, t0 + 10_000), valid: false });
+  assert.equal((await svmChainCheck(svmC(), Q(age), { fetchImpl: r.impl })).unknown, true);
+  assert.equal(calls(r, "getSignaturesForAddress"), SVM_RECHECK.maxPages); assert.equal(calls(r, "isBlockhashValid"), 0, "absence not proven: no expiry check");
+  // more in-window candidates than the fetch cap: truncated, so pending
+  r = rpcStub({ history: [...filler(SVM_RECHECK.maxTxFetch + 5, t0 + 5), ...filler(3, t0 - 9000, 100)], valid: false });
+  assert.equal((await svmChainCheck(svmC(), Q(age), { fetchImpl: r.impl })).unknown, true);
+  assert.ok(calls(r, "getTransaction") <= SVM_RECHECK.maxTxFetch); assert.equal(calls(r, "isBlockhashValid"), 0);
+  // an entry with no block time cannot prove we read past the pending row
+  r = rpcStub({ history: filler(100, null), valid: false });
+  assert.equal((await svmChainCheck(svmC(), Q(age), { fetchImpl: r.impl })).unknown, true);
+});
+
+test("review 2: absence proven (history read back past the row + window passed + dead blockhash) = expired; any gap = pending", async () => {
+  const t0 = NOW_S() - 600, age = 600;
+  const old = filler(10, t0 - 5000);
+  let r = rpcStub({ history: [...filler(3, t0 + 20), ...old], valid: false });
+  assert.equal((await svmChainCheck(svmC(), Q(age), { fetchImpl: r.impl })).expired, true);
+  assert.equal(calls(r, "isBlockhashValid"), 1);
+  r = rpcStub({ history: old, valid: false }); // inside the window: not expired
+  assert.equal((await svmChainCheck(svmC(), Q(SVM_PENDING_WINDOW_S - 30), { fetchImpl: r.impl })).unknown, true); assert.equal(calls(r, "isBlockhashValid"), 0);
+  r = rpcStub({ history: old, valid: true }); // blockhash still alive
+  assert.equal((await svmChainCheck(svmC(), Q(age), { fetchImpl: r.impl })).unknown, true);
+  r = rpcStub({ fail: true });
+  assert.equal((await svmChainCheck(svmC(), Q(age), { fetchImpl: r.impl })).unknown, true);
+  // landed but failed on chain
+  r = rpcStub({ history: [OURS(t0 + 5, { err: { InstructionError: [1, "x"] } })] });
+  assert.equal((await svmChainCheck(svmC(), Q(age), { fetchImpl: r.impl })).failed, true);
+});
+
+test("review 2: wall-time budget: calls stop when the budget is spent and the answer is unknown (pending)", async () => {
+  const clock = { t: 1_000_000 };
+  const t0 = NOW_S() - 100;
+  const r = rpcStub({ history: [...filler(100, t0 + 600), ...filler(100, t0 + 500, 100), ...filler(100, t0 + 400, 200), OURS(t0 + 5)], clock, tickMs: 2500 });
+  const out = await svmChainCheck(svmC(), Q(100), { fetchImpl: r.impl, clock: () => clock.t });
+  assert.equal(out.unknown, true);
+  assert.equal(r.calls.length, Math.ceil(SVM_RECHECK.budgetMs / 2500), "no call starts after the 6 s budget is spent");
+  assert.ok(r.calls.length < SVM_RECHECK.maxPages + 1);
+  assert.deepEqual([SVM_RECHECK.maxPages, SVM_RECHECK.budgetMs], [4, 6000]);
+});
+
+test("review 3: recovery needs the payload itself to match our terms: wrong fee payer / amount / payTo / trailing bytes = unknown, no RPC", async () => {
+  const t0 = NOW_S() - 100, history = [OURS(t0 + 5)];
+  const run = async (c, tx = CLIENT_TX) => { const r = rpcStub({ history }); const out = await svmChainCheck(c, Q(100, tx), { fetchImpl: r.impl }); return { out, n: r.calls.length }; };
+  let x = await run(svmC()); assert.equal(x.out.settled, true);
+  x = await run({ ...svmC(), svm: { ...svmC().svm, feePayer: PAYAI_SVM_FEE_PAYER.mainnet } }); assert.deepEqual([x.out.unknown, x.n], [true, 0]);
+  x = await run({ ...svmC(), priceAtomic: "20001" }); assert.deepEqual([x.out.unknown, x.n], [true, 0]);
+  x = await run({ ...svmC(), svm: { ...svmC().svm, payTo: FX.payer } }); assert.deepEqual([x.out.unknown, x.n], [true, 0]);
+  x = await run(svmC(), withTrailing(CLIENT_TX)); assert.deepEqual([x.out.unknown, x.n], [true, 0]);
+  // the on-chain copy must have the facilitator's signature as its id, and the same message
+  const r = rpcStub({ history: [OURS(t0 + 5, { sig: "someOtherSig" })] });
+  assert.equal((await svmChainCheck(svmC(), Q(100), { fetchImpl: r.impl })).unknown, true);
+});
+
+// ---- through verifyAndSettle -----------------------------------------------------------------------------------
+function settleHarness({ ageS = 0, seed = false, history = [], valid = true, rpcFail = false, settle = "ok", tx = CLIENT_TX } = {}) {
+  const db = sqliteD1(); const env = { ...baseEnv, ...ON2 };
+  const s = solanaCfg(env); const c = { ...cfg(env), settleStore: () => db, solana: () => s };
+  const payload = svmPayload({ payload: { transaction: tx } }, { payTo: FX.payto });
   const bind = { target: "https://api.healthyb.dev/v1/q", method: "GET" };
-  const seedPending = async (db, ageS) => {
-    const c = solanaView(svmC(), solanaCfg({ ...baseEnv, ...ON }));
-    const key = await settlementKey(c, payload);
-    const t = new Date(Date.now() - ageS * 1000).toISOString();
-    db.raw.prepare("INSERT INTO settled_payments (key, resource, amount, settle, facilitator, created_at, state, updated_at, target, method) VALUES (?, ?, '20000', '{}', NULL, ?, 'pending', ?, ?, 'GET')").run(key, SPOT, t, t, bind.target);
-    return key;
-  };
-  const run = async ({ ageS, rpcOpts, settleResp }) => {
-    const db = sqliteD1(); const key = await seedPending(db, ageS);
-    const rpcS = rpcStub(rpcOpts);
-    const env = { ...baseEnv, ...ON }; const s = { ...solanaCfg(env) };
-    const c = { ...cfg(env), settleStore: () => db, solana: () => s };
+  const rpcS = rpcStub({ history, valid, fail: rpcFail }); const fac = [];
+  return { db, c, payload, bind, rpcS, fac, async run() {
+    let key = null;
+    if (seed) {
+      key = await settlementKey(solanaView(c, s), payload); const t = created(ageS);
+      db.raw.prepare("INSERT INTO settled_payments (key, resource, amount, settle, facilitator, created_at, state, updated_at, target, method) VALUES (?, ?, '20000', '{}', NULL, ?, 'pending', ?, ?, 'GET')").run(key, SPOT, t, t, bind.target);
+    }
     const real = globalThis.fetch;
     globalThis.fetch = async (u, init = {}) => {
       const url = String(u);
       if (url.startsWith("https://api.devnet.solana.com")) return rpcS.impl(u, init);
+      if (url.startsWith(PAYAI_URL)) { fac.push(url.slice(PAYAI_URL.length)); if (url.endsWith("/settle") && settle === "timeout") throw new TypeError("fetch failed"); return url.endsWith("/verify") ? Response.json({ isValid: true, payer: FX.payer }) : Response.json({ success: true, transaction: FX.settled_tx_signature, network: SVM_NETWORKS.devnet, payer: FX.payer }); }
       throw new Error("unexpected " + url);
     };
-    try { return { r: await verifyAndSettle(c, payload, new URL(SPOT), { paidPath: false, bind }), db, key, rpc: rpcS.calls }; } finally { globalThis.fetch = real; }
-  };
-  // 1. pending row, chain shows the tx landed: recovered as settled with the on-chain signature
-  let x = await run({ ageS: 10, rpcOpts: { history: [{ sig: FX.settled_tx_signature, raw: FX.settled_tx_onchain_b64 }] } });
-  assert.equal(x.r.ok, true, x.r.reason); assert.equal(x.r.settle.transaction, FX.settled_tx_signature); assert.equal(x.r.settle.payer, FX.payer);
-  assert.equal(x.db.raw.prepare("SELECT state FROM settled_payments WHERE key = ?").get(x.key).state, "settled");
-  // 2. pending row, not on chain, inside the window: still 503 pending
-  x = await run({ ageS: 30, rpcOpts: { history: [], valid: false } });
-  assert.equal(x.r.ok, false); assert.equal(x.r.pending, true);
-  // 3. pending row, not on chain, after the window, blockhash dead: expired, row released, not pending
-  x = await run({ ageS: SVM_PENDING_WINDOW_S + 60, rpcOpts: { history: [], valid: false } });
-  assert.equal(x.r.ok, false); assert.equal(x.r.pending, undefined); assert.equal(x.r.expired, true); assert.match(x.r.reason, /blockhash has expired.*nothing was charged.*new payment/);
-  assert.equal(x.db.raw.prepare("SELECT COUNT(*) AS n FROM settled_payments WHERE key = ?").get(x.key).n, 0);
-  // 4. same, but blockhash still valid or RPC down: stays pending
-  x = await run({ ageS: SVM_PENDING_WINDOW_S + 60, rpcOpts: { history: [], valid: true } });
-  assert.equal(x.r.pending, true);
-  x = await run({ ageS: SVM_PENDING_WINDOW_S + 60, rpcOpts: { fail: true } });
-  assert.equal(x.r.pending, true);
+    try { const r = await verifyAndSettle(c, payload, new URL(SPOT), { paidPath: false, bind }); return { r, key: key || (await settlementKey(solanaView(c, s), payload)) }; } finally { globalThis.fetch = real; }
+  } };
+}
+const rowCount = (h, key) => h.db.raw.prepare("SELECT COUNT(*) AS n FROM settled_payments WHERE key = ?").get(key).n;
+
+test("review 2/3: pending row + payment on chain after a busy history: recovered as settled; not on chain after the window: expired; unproven: pending", async () => {
+  let t0 = NOW_S() - 100;
+  let h = settleHarness({ seed: true, ageS: 100, history: [...filler(100, t0 + 700), OURS(t0 + 5)] });
+  let { r, key } = await h.run();
+  assert.equal(r.ok, true, r.reason); assert.equal(r.settle.transaction, FX.settled_tx_signature); assert.equal(r.settle.payer, FX.payer);
+  assert.equal(h.db.raw.prepare("SELECT state FROM settled_payments WHERE key = ?").get(key).state, "settled"); assert.equal(h.fac.length, 0, "no facilitator call: recovered from chain");
+  t0 = NOW_S() - 700;
+  h = settleHarness({ seed: true, ageS: 700, history: filler(5, t0 - 5000), valid: false }); ({ r, key } = await h.run());
+  assert.equal(r.expired, true); assert.equal(r.reason, SVM_PENDING_EXPIRED); assert.equal(rowCount(h, key), 0);
+  h = settleHarness({ seed: true, ageS: 700, history: filler(500, NOW_S() + 5), valid: false }); ({ r, key } = await h.run());
+  assert.equal(r.pending, true, "busy payer past the page cap stays pending, never expired"); assert.equal(rowCount(h, key), 1);
+  h = settleHarness({ seed: true, ageS: 700, rpcFail: true }); ({ r, key } = await h.run());
+  assert.equal(r.pending, true); assert.equal(rowCount(h, key), 1);
+});
+
+test("review 4: uncertain settle + the transaction landed but FAILED on chain: released with 'nothing was charged', never pending", async () => {
+  const h = settleHarness({ settle: "timeout", history: [OURS(NOW_S() + 2, { err: { InstructionError: [2, { Custom: 1 }] } })] });
+  const { r, key } = await h.run();
+  assert.deepEqual(h.fac, ["/verify", "/settle"]);
+  assert.equal(r.ok, false); assert.equal(r.pending, undefined); assert.equal(r.reason, SVM_TX_FAILED); assert.match(r.reason, /nothing was charged/);
+  assert.equal(rowCount(h, key), 0, "the pending row is released");
+  // sanity: the same uncertain settle where the tx landed fine is recovered as paid; unknown stays pending
+  let h2 = settleHarness({ settle: "timeout", history: [OURS(NOW_S() + 2)] }); let o = await h2.run();
+  assert.equal(o.r.ok, true); assert.equal(o.r.recovered, true); assert.equal(o.r.settle.transaction, FX.settled_tx_signature);
+  h2 = settleHarness({ settle: "timeout", history: [] }); o = await h2.run();
+  assert.equal(o.r.pending, true); assert.equal(rowCount(h2, o.key), 1);
 });
