@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { writeFileSync, mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { tmpdir, homedir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import worker from "../worker/src/index.js";
@@ -16,6 +16,23 @@ import { RECEIPTS_META } from "../worker/src/receipts-data.js";
 import { VERSION, pickPayment, termsSha256, applyPayment, paymentObject, _resetCache, isoWeek, ipPrefix, saltPeriod, QuotaCounter, takeFree, quotaKey, PAYMENT_POLICY } from "../worker/src/lib.js";
 import { paidCheckBlock } from "../worker/src/paidcheck.js";
 import { LANDING_EXAMPLES } from "../worker/src/landing.js";
+import { verifierCore } from "../worker/src/verify-core.js";
+
+// Offline receipt verifier for the receipt-signature checks below: the in-repo verifier core
+// (worker/src/verify-core.js, imported by relative path so it resolves in any checkout). Its verifyReceipt returns
+// { status: "valid" | "invalid" | ... }; this adapter maps that to the { valid: boolean } shape these checks read.
+// opts.publicKey is the key set to check against: a JWK ({kid, x}), a JWKS-like { keys: [...] } or an array of keys.
+async function receiptVerifier() {
+  return {
+    async verifyReceipt(receipt, opts = {}) {
+      const pk = opts && opts.publicKey;
+      if (pk == null) return { valid: false, status: "no-key" };
+      const keys = Array.isArray(pk) ? pk : Array.isArray(pk.keys) ? pk.keys : [pk];
+      const res = await verifierCore([]).verifyReceipt(receipt, { keys });
+      return { valid: res.status === "valid", status: res.status, kid: res.kid };
+    },
+  };
+}
 
 const BASE = "https://data.fixture/vc/";
 const H = 3600000;
@@ -3009,7 +3026,8 @@ test("0.37.3 signed receipts: ed25519 over JCS minus signature, key at /.well-kn
   const jcsSrc = VERIFY_SNIPPET.slice(VERIFY_SNIPPET.indexOf("const jcs = ") + 12, VERIFY_SNIPPET.indexOf("\nconst receipt")).trim().replace(/;$/, "");
   const jcs = new Function("const jcs = " + jcsSrc + "; return jcs;")();
   assert.equal(jcs(rest), S.canonicalize(rest));
-  try { const W = await import("/workspace/products/x402-spotcheck/receipt.js"); assert.equal((await W.verifyReceipt(g, { publicKey: { keys: [{ kty: "OKP", crv: "Ed25519", kid: jwk.kid, x: jwk.x }] } })).valid, true); } catch (err) { if (err.code !== "ERR_MODULE_NOT_FOUND") throw err; }
+  const W = await receiptVerifier();
+  assert.equal((await W.verifyReceipt(g, { publicKey: { keys: [{ kty: "OKP", crv: "Ed25519", kid: jwk.kid, x: jwk.x }] } })).valid, true);
   S._resetSigner();
 });
 
@@ -3209,10 +3227,10 @@ test("0.39.0 blog: bundled posts, /blog list + /blog/<slug>, sitemap + llms.txt,
 });
 
 // Personal-identifier check: the forbidden terms live OUTSIDE every repo, in one local file (mode 600, one per line):
-// $FORBIDDEN_TERMS_FILE, default /home/box/.secrets/forbidden-terms.txt. Whole-word, case-insensitive. Skipped if absent.
+// $FORBIDDEN_TERMS_FILE, default <home directory>/.secrets/forbidden-terms.txt. Whole-word, case-insensitive. Skipped if absent.
 test("0.39.0 blog: no personal identifiers in any post (terms from the local forbidden-terms file)", async (t) => {
   const { readFileSync, existsSync } = await import("node:fs");
-  const f = process.env.FORBIDDEN_TERMS_FILE || "/home/box/.secrets/forbidden-terms.txt";
+  const f = process.env.FORBIDDEN_TERMS_FILE || join(homedir(), ".secrets", "forbidden-terms.txt");
   if (!existsSync(f)) t.skip(`forbidden-terms file not found (${f}; set FORBIDDEN_TERMS_FILE): personal-identifier check skipped`);
   const terms = readFileSync(f, "utf8").split("\n").map((x) => x.trim()).filter((x) => x && !x.startsWith("#"));
   if (!terms.length) t.skip("forbidden-terms file has no terms: personal-identifier check skipped");
@@ -3642,7 +3660,7 @@ test("0.40.1 payment-status: every PAID call writes a NEW signed receipt (new ps
     assert.equal(g.chain_answer.receipt_id, chainId); assert.equal(g.chain_answer.receipt_url, free.body.permalink); assert.match(free.body.permalink, new RegExp(chainId + "$")); assert.equal(g.chain_answer.cached, true, "chain answer reused from D1");
     assert.equal(g.permalink, free.body.permalink.replace(chainId, g.id));
     assert.deepEqual(r.body.payment_received, g.payment_received, "top-level body is the paid body");
-    const W = await import("/workspace/products/x402-spotcheck/receipt.js");
+    const W = await receiptVerifier();
     assert.equal((await W.verifyReceipt(g, { publicKey: { keys: [{ kty: "OKP", crv: "Ed25519", kid: jwk.kid, x: jwk.x }] } })).valid, true, "paid receipt verifies");
     const tampered = { ...g, payment_received: { ...g.payment_received, payer: "0x" + "22".repeat(20) } };
     assert.equal((await W.verifyReceipt(tampered, { publicKey: { keys: [{ kty: "OKP", crv: "Ed25519", kid: jwk.kid, x: jwk.x }] } })).valid, false, "payer is under the signature");
@@ -3750,7 +3768,7 @@ test("0.41.0 hosted spot-check: valid key -> tier hosted, full answer, no free c
   const key = await hostedKey(db);
   const e = spotEnv({ RECEIPTS_DB: db, HOSTED_KEY_PEPPER: H_PEPPER, RECEIPT_SIGNING_KEY: JSON.stringify(jwk), SPOT_FREE_PER_DAY: "0" });
   spotTargetMode = "402"; facCalls.length = 0;
-  const W = await import("/workspace/products/x402-spotcheck/receipt.js");
+  const W = await receiptVerifier();
   for (let i = 0; i < 2; i++) {
     const r = await send(SPOT + "?url=" + encodeURIComponent("https://spot.target.fixture/h" + i) + "&client=hosted-agent", { envo: e, headers: { authorization: "Bearer " + key, "x-402xagent-end-user": "agent-42", "payment-signature": spotPayment({ amount: "20000" }) } });
     assert.equal(r.status, 200);
@@ -3829,7 +3847,7 @@ test("0.41.0 hosted payment-status: own new ps- receipt (tier hosted, hosted blo
   const e = psEnv({ RECEIPTS_DB: db, HOSTED_KEY_PEPPER: H_PEPPER, RECEIPT_SIGNING_KEY: JSON.stringify(jwk), SPOT_FREE_PER_DAY: "0" });
   const rc = psReceipt({ block: 4980 });
   psSet(psNode({ used: true, event: "used", receipt: rc }), psNode({ used: true, event: "used", receipt: rc }));
-  const W = await import("/workspace/products/x402-spotcheck/receipt.js");
+  const W = await receiptVerifier();
   const ids = [];
   for (let i = 0; i < 2; i++) {
     const r = await psSend({ payment_payload: PS_PAYLOAD() }, { envo: e, client: "ps-h", headers: { authorization: "Bearer " + key } });
@@ -4037,7 +4055,7 @@ test("0.45.6 privacy sweep: no buyer wallet, settle tx, payment proof, nonce or 
   const { privateKey } = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
   const jwk = { ...(await crypto.subtle.exportKey("jwk", privateKey)), kid: "privacy-key" };
   S._addTestKey({ kid: jwk.kid, x: jwk.x }); S._resetSigner();
-  const W = await import("/workspace/products/x402-spotcheck/receipt.js");
+  const W = await receiptVerifier();
   const keys = { publicKey: { keys: [{ kty: "OKP", crv: "Ed25519", kid: jwk.kid, x: jwk.x }] } };
   const BUYER = "0x" + "b7".repeat(20), TXH = "0x" + "e4".repeat(32), NONCE = "0x" + "9c".repeat(32), SELLER = "0x" + "5e".repeat(20), CLIENT = "privacy-client-77", IPV = "198.51.100.23";
   const SECRETS = [BUYER, TXH, NONCE, CLIENT, IPV, TXH.slice(2), BUYER.slice(2), NONCE.slice(2)];
@@ -4114,7 +4132,7 @@ async function signingSetup(kidName) {
   const { privateKey } = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
   const jwk = { ...(await crypto.subtle.exportKey("jwk", privateKey)), kid: kidName };
   S._addTestKey({ kid: jwk.kid, x: jwk.x }); S._resetSigner();
-  const W = await import("/workspace/products/x402-spotcheck/receipt.js");
+  const W = await receiptVerifier();
   return { S, jwk, W, keys: { publicKey: { keys: [{ kty: "OKP", crv: "Ed25519", kid: jwk.kid, x: jwk.x }] } } };
 }
 const ER = "/v1/products/endpoint-report";
