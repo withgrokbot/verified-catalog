@@ -93,6 +93,7 @@ const MCP_JSON = Object.freeze({ mcpServers: { "402xagent": { url: "https://api.
 import { funnelDigest, funnelEvent, handleFunnelAdmin } from "./funnel.js";
 import { paidCheckBlock, PAID_CHECK_PRICE_USD } from "./paidcheck.js";
 import { fixFor, fixFor404, toolFix } from "./fix.js"; // 0.71.0
+import { withTrafficLabel } from "./botclass.js"; // traffic labels (measurement only)
 import { receiptGuard, isVerifiedBot, bulkLimitsOn, skipsPageGuard } from "./receiptguard.js";
 import { inputError, INPUT_ERROR_HEADER, isPlaceholderUrl, placeholderInputError, placeholder400, PLACEHOLDER_MESSAGE, PLACEHOLDER_HEADER, paywallRoute, segmentOf, selfTestOf, funnelRows, writeFunnel, writeNotFound, opsStats, methodNotAllowed, explain400, explain422, normalizePath, OPENAPI_URL, SKILL_URL } from "./ops.js";
 import { solanaCfg, solanaFor, solanaView, svmRequirements, isSvmPayload, checkSvmPayload, svmTxIdentity } from "./solana.js"; // svm (SOLANA_PAY; default off)
@@ -4347,6 +4348,16 @@ async function htmlHome(env) {
   return new Response(homeHtml(CANON_ORIGIN, { freePerDay: spotCfg(env).freePerDay, endpointReport: endpointReportOn(env), watchtower: watchOn(env), anchors, confirmedHeight }), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": anchors ? "public, max-age=60" : "public, max-age=300", vary: "accept", "content-security-policy": HOME_CSP, "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "access-control-allow-origin": "*" } });
 }
 
+// One vc_traffic point per /brand/ asset load: index = client id (the same salted hash vc_lookups uses), blob2 = path. Never throws.
+export async function assetPing(req, env, url) {
+  try {
+    if (!env.TRAFFIC || typeof env.TRAFFIC.writeDataPoint !== "function") return false;
+    const cid = await clientId(req, parseQuery(url), env);
+    env.TRAFFIC.writeDataPoint({ indexes: [cid.id.slice(0, 96)], blobs: [cid.id, url.pathname.slice(0, 80)], doubles: [1] });
+    return true;
+  } catch (_) { return false; }
+}
+
 export const handler = {
   async fetch(req, env, ctx) {
     // 0.56.0 review: /__breaker/* names the circuit breaker's Cache API keys. It is never a route: 404 for every method
@@ -4374,6 +4385,10 @@ const fetchInner = async (req, env, ctx) => {
       });
     // 0.45.5: crawlers following documented templates literally (/reputation/{host}, /v1/receipts/{id}): cheap 400, no D1/KV/fetch
     if (UNFILLED_TEMPLATE.test(url.pathname)) return unfilledTemplate();
+    // Traffic labels: LOOKUPS points written during this request also carry label / rule / signal flags (doubles 7-9). Measurement only.
+    env = withTrafficLabel(req, env);
+    // Brand-asset loads (the logo every rendered page fetches) go to the separate vc_traffic dataset: "did this client render the page?" for the traffic report.
+    try { if (req.method === "GET" && url.pathname.startsWith("/brand/") && env.TRAFFIC && ctx && ctx.waitUntil) ctx.waitUntil(assetPing(req, env, url)); } catch (_) {}
     const path = url.pathname.replace(/\/+$/, "") || "/";
     const view = viewName(path);
     if (view) {
