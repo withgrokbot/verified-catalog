@@ -96,6 +96,7 @@ import { fixFor, fixFor404, toolFix } from "./fix.js"; // 0.71.0
 import { withTrafficLabel } from "./botclass.js"; // traffic labels (measurement only)
 import { receiptGuard, isVerifiedBot, bulkLimitsOn, skipsPageGuard } from "./receiptguard.js";
 import { inputError, INPUT_ERROR_HEADER, isPlaceholderUrl, placeholderInputError, placeholder400, PLACEHOLDER_MESSAGE, PLACEHOLDER_HEADER, paywallRoute, segmentOf, selfTestOf, funnelRows, writeFunnel, writeNotFound, opsStats, methodNotAllowed, explain400, explain422, normalizePath, OPENAPI_URL, SKILL_URL } from "./ops.js";
+import { solanaCfg, solanaFor, solanaView, svmRequirements, isSvmPayload, checkSvmPayload, svmTxIdentity } from "./solana.js"; // svm (SOLANA_PAY; default off)
 export { landingHtml };
 export const VERSION = "0.80.0";
 // 0.27.0: one source for the crawl size quoted on discovery surfaces (was a hard-coded "500").
@@ -455,6 +456,8 @@ export function cfg(env) {
     settleStore: () => (env && env.RECEIPTS_DB) || null,
     // 0.59.2: read-only on-chain check of an EIP-3009 authorization nonce (function: never serialised)
     chainCheck: (q) => nonceOnChain(env, q),
+    // svm: optional Solana USDC accepts option (function: never serialised). null = off (the default).
+    solana: () => solanaCfg(env),
   };
 }
 
@@ -682,6 +685,7 @@ export async function takeFree(env, key, limit, now = new Date(), op = "take", c
 }
 
 export function paymentRequirements(c, resourceUrl, version = 2, paidPathOrOpts = false) {
+  if (c && c.svm) return svmRequirements(c, c.svm); // svm: the Solana view of a route (x402 v2 only)
   const opts = typeof paidPathOrOpts === "boolean" ? { paidPath: paidPathOrOpts } : paidPathOrOpts || {};
   const paidPath = !!opts.paidPath;
   const extra = { name: c.assetName || "USD Coin", version: c.assetVersion || "2" };
@@ -1253,6 +1257,9 @@ export function spotBazaarExtensionLite() {
     },
   };
 }
+// svm: the Solana USDC option for this resource ([] when off or not on this route) + a human note (only when on).
+export function svmAccepts(c, resourceUrl) { const s = solanaFor(c, resourceUrl); return s ? [svmRequirements(c, s)] : []; }
+function svmAssetNote(c, resourceUrl) { const s = solanaFor(c, resourceUrl); return s ? { also_accepts: `USDC on ${s.label} (${s.network})` } : {}; }
 export function spotPaymentRequired(c, resourceUrl, error, used, target = "") {
   const origin = new URL(resourceUrl).origin;
   const ft = freeCheckField(target);
@@ -1268,10 +1275,11 @@ export function spotPaymentRequired(c, resourceUrl, error, used, target = "") {
     accepts: [paymentRequirements(c, resourceUrl, 2, {
       paidPath: false,
       description: `${SPOT_SERVICE_NAME}: one probe after the ${c.freePerDay} free checks per UTC day. $${c.priceUsd} USDC on Base. Never pays the target under test.`,
-    })],
+    }), ...svmAccepts(c, resourceUrl)],
     extensions: { bazaar: spotBazaarExtensionLite() },
     price_usd: c.priceUsd,
     asset: "USDC on Base (eip155:8453)",
+    ...svmAssetNote(c, resourceUrl),
     product: SPOT_ID,
     free_per_day: c.freePerDay,
     free_used_today: used,
@@ -2525,12 +2533,14 @@ async function handleEndpointSpotCheck(req, env, ctx, url, probeOpts = {}) {
       const enc = b64encode(r.settle);
       extraHeaders["payment-response"] = enc;
       extraHeaders["x-payment-response"] = enc;
+      const svmPaid = isSvmPayload(payload) ? solanaFor(cd, resourceUrl) : null; // svm: paid with the Solana option
       access = {
         tier: "paid",
         charged_usd: cd.priceUsd,
-        asset: "USDC on Base",
+        asset: svmPaid ? `USDC on ${svmPaid.label}` : "USDC on Base",
         tx: r.settle.transaction,
-        basescan_url: (r.settle.transaction ? "https://basescan.org/tx/" + r.settle.transaction : null),
+        basescan_url: (r.settle.transaction && !svmPaid ? "https://basescan.org/tx/" + r.settle.transaction : null),
+        ...(svmPaid ? { network: svmPaid.network, explorer_url: r.settle.transaction ? svmPaid.explorerTx(r.settle.transaction) : null } : {}),
         payer: r.settle.payer || null,
     facilitator: r.facilitator || null, // 0.51.0
       };
@@ -2706,6 +2716,7 @@ function paymentHeader(req) {
 // The payload must be for exactly our price, asset, network and payTo. The facilitator then checks the signature,
 // balance, validity window and nonce against the requirements we send (never the client's own copy).
 export function checkPayload(payload, c) {
+  if (isSvmPayload(payload)) return checkSvmPayload(payload, c, c && typeof c.solana === "function" ? c.solana() : null); // 0.81.0
   const v = Number(payload.x402Version || 1);
   if (v === 2) {
     const a = payload.accepted || {};
@@ -2748,6 +2759,14 @@ export function facilitatorLabel(u) {
 // facilitator call, no new charge), and a hit for another resource or amount is refused. Successful settles are
 // recorded. No store or missing table (migration 0017 not applied) = the 0.51.0 behaviour.
 export async function settlementKey(c, payload) {
+  if (c && c.svm) { // svm: a Solana payment is keyed by its signed transaction (a retry re-sends the same bytes)
+    const tx = String((payload && payload.payload && payload.payload.transaction) || "");
+    if (!tx) return null;
+    // review fix: keyed by the transaction's identity (message + buyer signature), not the raw base64, so a re-encoded
+    // copy of the same signed transaction maps to the same key.
+    const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode([c.network, c.asset, "svm-tx", await svmTxIdentity(c, tx)].join("|")));
+    return "st-" + [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
   const auth = (payload && payload.payload && payload.payload.authorization) || {};
   const from = String(auth.from || "").toLowerCase(), nonce = String(auth.nonce || "").toLowerCase();
   if (!/^0x[0-9a-f]{40}$/.test(from) || !/^0x[0-9a-f]{64}$/.test(nonce)) return null;
@@ -2761,6 +2780,8 @@ export async function settlementKey(c, payload) {
 // flow finishes. Unknown = 503 "payment pending" with a stable payment_ref (never a 402, which makes clients re-sign).
 export const RECEIPT_SAVE_ERROR = "the receipt could not be stored (tried twice), so no receipt link is returned";
 export const SETTLE_UNCERTAIN = /facilitator unreachable \(settle\)|nonce_already_used|settlement_pending|settle threw/;
+export const SVM_TX_FAILED = "the Solana transaction landed but failed on chain (nothing was charged). Retry with a new payment.";
+export const SVM_PENDING_EXPIRED = "payment not settled: this Solana payment was not found on chain and its blockhash has expired, so it can no longer land (nothing was charged). Retry with a new payment.";
 // 0.59.3 review: nonce state true but no AuthorizationUsed/Canceled event found (or a log error): the row is marked
 // 'review' and one structured log line is written; the buyer keeps the 503 + payment_ref. Never auto-finished as paid.
 async function markReview(db, key, ref, why) {
@@ -2838,13 +2859,20 @@ export async function recordPaidAnswer(c, ref, key, receiptId, response) {
   try { const u = await db.prepare("UPDATE settled_payments SET receipt_id = ?, response = ?, updated_at = ? WHERE key = ? AND response IS NULL").bind(receiptId || null, JSON.stringify(stored), new Date().toISOString(), key).run(); return !!(u && u.meta && u.meta.changes); } catch (_) { return false; }
 }
 export async function verifyAndSettle(c, payload, url, paidPathOrOpts = false) {
+  if (isSvmPayload(payload) && !(c && c.svm)) { // svm: only where the Solana option is on AND offered for this route
+    const s = solanaFor(c, url);
+    if (!s) return { ok: false, reason: `unsupported scheme or network (exact on ${c.network} only)` };
+    const bad = checkSvmPayload(payload, c, s);
+    if (bad) return { ok: false, reason: bad };
+    c = solanaView(c, s);
+  }
   const bind = paidPathOrOpts && typeof paidPathOrOpts === "object" && paidPathOrOpts.bind ? paidPathOrOpts.bind : null;
   const db = typeof c.settleStore === "function" ? c.settleStore() : null;
   const key = db ? await settlementKey(c, payload) : null;
   const ref = paymentRef(key);
   const resource = (() => { try { const u = new URL(url.toString()); return u.origin + u.pathname; } catch (_) { return String(url); } })();
   const auth = (payload && payload.payload && payload.payload.authorization) || {};
-  const chainQ = { valid_before: /^[0-9]{1,12}$/.test(String(auth.validBefore ?? "")) ? Number(auth.validBefore) : null, from: String(auth.from || "").toLowerCase(), nonce: String(auth.nonce || "").toLowerCase(), network: String((payload.accepted || {}).network || payload.network || c.network || ""), asset: c.asset };
+  const chainQ = { valid_before: /^[0-9]{1,12}$/.test(String(auth.validBefore ?? "")) ? Number(auth.validBefore) : null, from: String(auth.from || "").toLowerCase(), nonce: String(auth.nonce || "").toLowerCase(), network: String((payload.accepted || {}).network || payload.network || c.network || ""), asset: c.asset, ...(c && c.svm ? { tx: String((payload && payload.payload && payload.payload.transaction) || ""), pending_since: null } : {}) };
   const onChain = async () => { try { return typeof c.chainCheck === "function" ? await c.chainCheck(chainQ) : { unknown: true }; } catch (_) { return { unknown: true }; } };
   const spent = (why) => ({ ok: false, reason: why, replay_refused: true, reuse_refused: true, ref });
   // after a pending row resolves to settled: the money moved for the request the row is bound to
@@ -2873,14 +2901,23 @@ export async function verifyAndSettle(c, payload, url, paidPathOrOpts = false) {
         return { ok: true, settle, facilitator: row.facilitator || null, replayed: true, ref, key, response, receipt_id: row.receipt_id || null };
       }
       pending = true; // an earlier attempt wrote PENDING and never finished: resolve on chain first
+      if (c && c.svm) chainQ.pending_since = row.created_at || row.updated_at || null;
       const s = await onChain();
       if (s.settled && s.tx) {
-        const st = { success: true, transaction: s.tx, network: chainQ.network || c.network, payer: chainQ.from };
+        const st = { success: true, transaction: s.tx, network: chainQ.network || c.network, payer: (c && c.svm && s.payer) || chainQ.from };
         await markSettled(db, key, resource, c.priceAtomic, st, row.facilitator, true, bind);
         return recovered(row, st, row.facilitator);
       }
       if (s.canceled) { try { await db.prepare("DELETE FROM settled_payments WHERE key = ? AND (state = 'pending' OR state IS NULL OR state = 'review')").bind(key).run(); } catch (_) {} return { ok: false, reason: "payment authorization was canceled on chain (nothing was charged)", canceled: true, ref }; }
       if (s.review) { await markReview(db, key, ref, "nonce state true, no used/canceled event found"); return { ok: false, pending: true, review: true, reason: "payment pending (nonce state set on chain, no settlement event found yet; under review)", ref }; }
+      if (s.expired) { // review fix (Solana): not on chain and its blockhash is dead: nothing was charged, the pending row is released
+        try { await db.prepare("DELETE FROM settled_payments WHERE key = ? AND (state = 'pending' OR state IS NULL OR state = 'review')").bind(key).run(); } catch (_) {}
+        return { ok: false, expired: true, reason: SVM_PENDING_EXPIRED, ref };
+      }
+      if (s.failed) {
+        try { await db.prepare("DELETE FROM settled_payments WHERE key = ? AND (state = 'pending' OR state IS NULL OR state = 'review')").bind(key).run(); } catch (_) {}
+        return { ok: false, reason: SVM_TX_FAILED, ref };
+      }
       if (s.unknown) return { ok: false, pending: true, reason: "payment pending (chain state unknown)", ref };
       // nonce unused on chain: nothing moved, settle again below (the on-chain nonce still prevents a double charge)
     } else {
@@ -2890,6 +2927,7 @@ export async function verifyAndSettle(c, payload, url, paidPathOrOpts = false) {
           ? await db.prepare("INSERT OR IGNORE INTO settled_payments (key, resource, amount, settle, facilitator, created_at, state, updated_at, target, method) VALUES (?, ?, ?, '{}', NULL, ?, 'pending', ?, ?, ?)").bind(key, resource, String(c.priceAtomic), now, now, String(bind.target), String(bind.method || "GET").toUpperCase()).run()
           : await db.prepare("INSERT OR IGNORE INTO settled_payments (key, resource, amount, settle, facilitator, created_at, state, updated_at) VALUES (?, ?, ?, '{}', NULL, ?, 'pending', ?)").bind(key, resource, String(c.priceAtomic), now, now).run();
         pending = true;
+        if (c && c.svm) chainQ.pending_since = now;
         // 0.59.2 review: a concurrent request with the same payment inserted first: it owns the settle, this one waits
         if (ins && ins.meta && ins.meta.changes === 0) return { ok: false, pending: true, reason: "payment pending (the same payment is being settled by a concurrent request)", ref };
       } catch (_) { pending = false; } // 0022/0023 not applied: the 0.51.1 behaviour
@@ -2902,12 +2940,20 @@ export async function verifyAndSettle(c, payload, url, paidPathOrOpts = false) {
   if (SETTLE_UNCERTAIN.test(String(r.reason || ""))) {
     const s = await onChain();
     if (s.settled && s.tx) {
-      const st = { success: true, transaction: s.tx, network: chainQ.network || c.network, payer: chainQ.from };
+      const st = { success: true, transaction: s.tx, network: chainQ.network || c.network, payer: (c && c.svm && s.payer) || chainQ.from };
       await markSettled(db, key, resource, c.priceAtomic, st, r.facilitator, pending, bind);
       return { ok: true, settle: st, facilitator: r.facilitator || null, recovered: true, ref, key };
     }
     if (s.canceled) { if (pending) { try { await db.prepare("DELETE FROM settled_payments WHERE key = ? AND state = 'pending'").bind(key).run(); } catch (_) {} } return { ok: false, reason: "payment authorization was canceled on chain (nothing was charged)", canceled: true, ref }; }
     if (s.review) { await markReview(db, key, ref, "nonce state true, no used/canceled event found"); return { ok: false, pending: true, review: true, reason: "payment pending (" + r.reason + "; under review)", ref, facilitator: r.facilitator }; }
+    if (s.expired) { // review fix (Solana)
+      if (pending) { try { await db.prepare("DELETE FROM settled_payments WHERE key = ? AND state = 'pending'").bind(key).run(); } catch (_) {} }
+      return { ok: false, expired: true, reason: SVM_PENDING_EXPIRED, ref };
+    }
+    if (s.failed) { // Solana: the transaction landed but failed on chain (nothing moved): release the row
+      if (pending) { try { await db.prepare("DELETE FROM settled_payments WHERE key = ? AND state = 'pending'").bind(key).run(); } catch (_) {} }
+      return { ok: false, reason: SVM_TX_FAILED, ref };
+    }
     if (s.settled || s.unknown || /unreachable|threw|pending/.test(r.reason)) return { ok: false, pending: true, reason: "payment pending (" + r.reason + ")", ref, facilitator: r.facilitator };
   }
   // definitive refusal and nothing used on chain: drop our PENDING row so the payload is not held
@@ -5344,6 +5390,20 @@ async function handleRecheck(req, env, ctx, { b, target, ref, includeCurrent, cd
 
 // 0.40.1: what a paid receipt records about the payment we received (all public on-chain data; no headers, no signature)
 export function paymentReceived(access, amountAtomic, c = null) {
+  if (access && isSolana(access.network)) { // svm: paid with the Solana option (base58 payer/tx are case-sensitive)
+    const main = caip(access.network) === caip(SOLANA_MAINNET_CAIP2);
+    return {
+      tier: access.tier,
+      payer: access.payer ? String(access.payer) : null,
+      amount_atomic: String(amountAtomic),
+      amount_usd: access.charged_usd != null ? String(access.charged_usd) : (Number(amountAtomic) / 1e6).toString(),
+      asset: main ? USDC_SOLANA_MAINNET : USDC_SOLANA_DEVNET,
+      network: main ? SOLANA_MAINNET_CAIP2 : SOLANA_DEVNET_CAIP2,
+      settle_tx: access.tx || null,
+      basescan_url: null,
+      explorer_url: access.explorer_url || null,
+    };
+  }
   return {
     tier: access.tier,
     payer: access.payer ? String(access.payer).toLowerCase() : null,
