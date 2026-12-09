@@ -32,11 +32,11 @@
   "quality_test": null,
   "paid_receipts": 9,
   "latest": {
-    "checked_at": "2026-12-08T03:29:28Z",
+    "checked_at": "2026-12-09T00:40:17Z",
     "mode": "dry-run",
     "reachable": true,
     "http_status": 402,
-    "latency_ms": 697,
+    "latency_ms": 502,
     "x402_challenge": true,
     "x402_version": 2,
     "advertised_price_usd": "0.001",
@@ -48,17 +48,17 @@
     "payment_refused_reason": null,
     "error": null,
     "quality": null,
-    "raw_log": "results/raw/20261208T032927Z/quartermaster-base-gas.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261208T032927Z/quartermaster-base-gas.json"
+    "raw_log": "results/raw/20261209T004016Z/quartermaster-base-gas.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261209T004016Z/quartermaster-base-gas.json"
   },
   "history_summary": {
-    "checks": 70,
-    "reachable": 70,
-    "x402_challenge_ok": 70,
+    "checks": 71,
+    "reachable": 71,
+    "x402_challenge_ok": 71,
     "paid_checks": 9,
     "first_checked": "2026-10-06T17:58:57Z",
-    "last_checked": "2026-12-08T03:29:28Z",
-    "days_observed": 61,
+    "last_checked": "2026-12-09T00:40:17Z",
+    "days_observed": 62,
     "first_seen": "2026-10-06T17:58:57Z"
   }
 }
