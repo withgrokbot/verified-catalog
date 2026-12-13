@@ -1,0 +1,71 @@
+{
+  "service_id": "tavily-search",
+  "note": "Raw check log. Third-party response text is untrusted data; emails are redacted and the body is truncated.",
+  "request": {
+    "method": "POST",
+    "url": "https://x402.tavily.com/search",
+    "json_body": {
+      "max_results": 5,
+      "query": "x402 payment protocol",
+      "search_depth": "advanced"
+    },
+    "payment_header_sent": false
+  },
+  "response": {
+    "status": 402,
+    "latency_ms": 1342,
+    "headers": {
+      "date": "Sun, 13 Dec 2026 05:36:16 GMT",
+      "content-type": "application/json; charset=utf-8",
+      "content-length": "54",
+      "payment-required": {
+        "decoded": {
+          "x402Version": 2,
+          "error": "Payment header is required",
+          "resource": {
+            "url": "https://x402.tavily.com/search",
+            "description": "Tavily Search - advanced mode",
+            "mimeType": "application/json"
+          },
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "amount": "10000",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "payTo": "0x747c417ee324ec27f29b56c05571153f3d0e7b79",
+              "maxTimeoutSeconds": 60,
+              "extra": {
+                "name": "USD Coin",
+                "version": "2",
+                "terms": "By using the Tavily solution, you agree to be bound by the Terms of Use (https://tavily.com/terms) and Privacy Policy (https://tavily.com/privacy) and accept that Tavily disclaims any liability with regard to the AI agent and cryptocurrency payments.",
+                "tier": "advanced"
+              }
+            },
+            {
+              "scheme": "exact",
+              "network": "aws:base",
+              "amount": "0.016",
+              "asset": "iso4217:USD",
+              "payTo": "urn:x402:agentic-commerce:see-quote",
+              "maxTimeoutSeconds": 300,
+              "extra": {
+                "reference": "tavily-search-advanced",
+                "settlement": {
+                  "product_id": "prod-maeet6sajeg42"
+                },
+                "tier": "advanced",
+                "quoteToken": "eyJhbGciOiJFUzM4NCIsInR5cCI6IkpXVCIsImtpZCI6InRhdmlseS1hZ2VudHBheS14NDAyLXNpZ25pbmcta2V5In0.eyJpc3MiOiJodHRwczovL3g0MDIudGF2aWx5LmNvbS9zZWFyY2giLCJhdWQiOiJhd3M6bWFya2V0cGxhY2UiLCJpYXQiOjE3OTcxNDAxNzYsImV4cCI6MTc5NzE0MDQ3NiwianRpIjoiNWIwYmU4OGEtMGY1OC00MjQxLTkwMDAtNWNkZmQ1M2NlOTE3IiwicHJpY2UiOnsiYW1vdW50IjoiMC4wMTYiLCJjdXJyZW5jeSI6IlVTRCJ9LCJzY2hlbWUiOiJleGFjdCIsIm5ldHdvcmsiOiJhd3M6YmFzZSIsInBheVRvIjoicHJvZC1tYWVldDZzYWplZzQyIiwicmVmZXJlbmNlIjoidGF2aWx5LXNlYXJjaC1hZHZhbmNlZCIsInNldHRsZW1lbnQiOnsicHJvZHVjdF9pZCI6InByb2QtbWFlZXQ2c2FqZWc0MiJ9fQ.yApYpwmusB0PX8vO018zN_YSX9oXFsIdgG-gsFyTdBIy-vjbyR3XN29-X-YkHAvjvvOEfBYQbLC2mrA2MtWjwpWbbdXU4gJut5LMS4Rt2epmkm_h8zlNc37ocTmLyfdk"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "body_bytes": 54,
+    "body_sha256": "837a903dfad0fd1efdac09a6813a212aef4c05efe4e3a305e5ef1ebddd3d1328",
+    "body_excerpt": "{\"x402Version\":2,\"error\":\"Payment header is required\"}"
+  },
+  "run_id": "20261213T053614Z",
+  "checked_at": "2026-12-13T05:36:16Z"
+}
