@@ -1137,7 +1137,7 @@ export const SPOT_FREE_EXAMPLE = {
   prior_checks: "https://402xagent.com/v1/skips",
   upsell: FREE_UPSELL,
   paid_check: paidCheckBlock(FREE_CHECK_EXAMPLE_TARGET),
-  access: { tier: "free", free_per_day: 5, free_used_today: 1, free_remaining_today: 4, then: "$0.02 USDC on Base for the full check of this endpoint via x402 (HTTP 402)" },
+  access: { tier: "free", free_per_day: 5, free_used_today: 1, free_remaining_today: 4, then: "$0.02 USDC on Base or Solana for the full check of this endpoint via x402 (HTTP 402)" },
 };
 const SPOT_VERDICT_SCHEMA = { type: "string", enum: ["pay", "skip", "recheck"] };
 export const SPOT_PAID_SCHEMA = {
@@ -2463,7 +2463,7 @@ async function handleEndpointSpotCheck(req, env, ctx, url, probeOpts = {}) {
         free_per_day: c.freePerDay,
         free_used_today: t.used,
         free_remaining_today: t.used === null ? null : Math.max(0, c.freePerDay - t.used),
-        then: `$${cd.priceUsd} USDC on Base for the full check of this endpoint via x402 (HTTP 402)`,
+        then: `$${cd.priceUsd} USDC on Base or Solana for the full check of this endpoint via x402 (HTTP 402)`,
       };
     } else {
       const hdr = paymentHeader(req);
@@ -3844,7 +3844,7 @@ export const MCP_TOOLS = [
       "Free: verdict (pay|skip|recheck), a plain-words reason, payment_terms_sha256 (hash of the approved payment), and access. Paid: verdict, reason code, quoted/claimed price, pay_to, network, asset, and payment = the exact {network, asset, amount_atomic, amount_usd, pay_to} a router may sign (verdict pay only), plus access with the settlement tx. " +
       "No 402 terms is skip/no_paywall (recheck/free_trial_active when the target sends x-free-trial headers); recheck only for timeouts, 5xx, network errors and (0.55.0) HTTP 429 (rate_limited), a 403 with a firewall/WAF challenge signature (waf_challenge) or a host that still does not resolve after one retry (dns_error); after 24 h (TRANSIENT_SKIP_AFTER_HOURS) of only those rechecks the endpoint falls back to skip (*_persistent); (0.56.0) recheck/timeout when the whole probe (redirects + body) exceeds PROBE_TIMEOUT_MS (default 8000 ms), and recheck/host_unstable while the per-host circuit breaker is open (3 failed probes of the host in 10 min -> 15 min pause; target not fetched, no free check used, never charged); (0.57.0) before a live pay (after the free check or payment is accepted) a second quick probe of the same target must read the same 402 terms (scheme, network, asset, payTo; amount within 1%): different terms are recheck/terms_unstable, a failed confirm probe is its own recheck (server_error, timeout, unreachable); same price and free check; a plain 403 stays skip/no_paywall; wrong or unsupported network, non-canonical USDC or a pay_to that differs from the listing is skip. The same normalized URL + method reuses one probe for 5 min, so consecutive calls agree. " +
       "mode=dry-run: free dry run (nothing signed or paid, stored as a public receipt, no approval hash, 50/caller/day). " +
-      "Never pays the target (probe GET only). 5 free checks per client per UTC day (at most 25 per network) (client=vc-mcp), then $0.02 USDC a check on Base via x402. " +
+      "Never pays the target (probe GET only). 5 free checks per client per UTC day (at most 25 per network) (client=vc-mcp), then $0.02 USDC a check on Base or Solana via x402. " +
       "Unpaid after free quota: payment instructions. Forward PAYMENT-SIGNATURE for a paid check.",
     inputSchema: {
       type: "object",
@@ -4537,7 +4537,7 @@ export function wellKnownX402(env, host = "") {
     resourceCatalog: [
       { url: R("/v1/lookup/paid"), method: "GET", description: "Reliability lookup: x402 services for a task at a price, ranked by known-answer pass rate", accepts: [acc(c.priceAtomic)] },
       { url: R("/v1/products/overnight-cos-pack"), methods: ["GET", "POST"], description: "Overnight Chief of Staff Setup Pack (prompts, template, PDF guide)", accepts: [acc(pk.priceAtomic)] },
-      { url: R("/v1/products/endpoint-spot-check"), methods: ["GET", "POST"], description: "402xAgent check: pay, skip or recheck for an x402 endpoint before your agent pays. 5 free per day (25 per network), then $0.02 a check", price: { mode: "fixed", currency: "USD", amount: "0.02" }, accepts: [acc(SPOT_PAID_ATOMIC)] },
+      { url: R("/v1/products/endpoint-spot-check"), methods: ["GET", "POST"], description: "402xAgent check: pay, skip or recheck for an x402 endpoint before your agent pays. 5 free per day (25 per network), then $0.02 USDC on Base or Solana a check", price: { mode: "fixed", currency: "USD", amount: "0.02" }, accepts: [acc(SPOT_PAID_ATOMIC)] },
       { url: R("/v1/products/payment-status"), methods: ["POST", "GET"], description: "402xAgent payment status: after you pay, did the Base USDC payment land and is it safe to sign a new one? Same 5 free per day as the check, then $0.02", price: { mode: "fixed", currency: "USD", amount: "0.02" }, accepts: [acc(SPOT_PAID_ATOMIC)] },
       ...(p2mOn(env) ? [{ url: R(P2M_PATH), methods: ["GET", "POST"], description: `402xAgent Page to Markdown: one public web page as clean, LLM-ready Markdown. ${p2mCfg(env).freePerDay} free per day, then $${p2mCfg(env).priceUsd} a page`, price: { mode: "fixed", currency: "USD", amount: p2mCfg(env).priceUsd }, accepts: [acc(p2mCfg(env).priceAtomic)] }] : []), // 0.63.0
       ...(endpointReportOn(env) ? [{ url: R(ER_ROUTE_PATH), methods: ["POST"], description: "402xAgent endpoint report: the exact committed drift history and hygiene detail behind the free check's locked teasers. $0.05 USDC on Base per report, no free tier.", price: { mode: "fixed", currency: "USD", amount: ER_PRICE_USD }, example_request: ER_EXAMPLE_REQUEST, accepts: [acc(ER_PAID_ATOMIC)] }] : []),

@@ -28,7 +28,7 @@ test("0.58.9 Bazaar metadata values and spec limits", () => {
   const c = spotCfg({ PAY_TO: "0x37cfCC8a29e9ff9458902B29E31E42dc7B718674" });
   const d = BAZAAR_META.spot.description(c);
   assert.ok(d.length <= 500, "CDP rejects descriptions over 500");
-  assert.match(d, /\$0\.02 USDC on Base after 5 free checks per UTC day\.$/);
+  assert.match(d, /\$0\.02 USDC on Base or Solana after 5 free checks per UTC day\.$/);
   assert.match(d, /Never pays the target/);
 });
 

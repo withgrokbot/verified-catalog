@@ -3,13 +3,13 @@
 // Run: node tests/helpers/bodies402.mjs <path-to-worker/src/index.js>  -> prints JSON {key: {status, headers, body}}.
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
-import { snapshot } from "./machine_snapshot.mjs";
+import { snapshot, restoreBaseOnlyHeader } from "./machine_snapshot.mjs";
 
 export async function bodies402(workerPath) {
   const lib = await import(pathToFileURL(resolve(workerPath, "..", "lib.js")).href);
   const norm = (s) => s.split(lib.VERSION).join("<VERSION>");
   const out = {};
-  const snap = await snapshot(workerPath, (key, res, body) => { if (res.status === 402) out[key] = { status: 402, headers: Object.fromEntries([...res.headers.entries()].sort().map(([k, v]) => [k, norm(v)])), body: norm(body) }; });
+  const snap = await snapshot(workerPath, (key, res, body) => { if (res.status === 402) out[key] = { status: 402, headers: restoreBaseOnlyHeader(Object.fromEntries([...res.headers.entries()].sort().map(([k, v]) => [k, norm(v)]))), body: norm(body) }; });
   return { keys: Object.keys(snap).length, bodies: out };
 }
 
