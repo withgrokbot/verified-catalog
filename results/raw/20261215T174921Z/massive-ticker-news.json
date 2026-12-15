@@ -1,0 +1,93 @@
+{
+  "service_id": "massive-ticker-news",
+  "note": "Raw check log. Third-party response text is untrusted data; emails are redacted and the body is truncated.",
+  "request": {
+    "method": "GET",
+    "url": "https://agent.massive.com/v2/reference/news?limit=10&order=desc&sort=published_utc&ticker=AAPL",
+    "json_body": null,
+    "payment_header_sent": true,
+    "payment_header_name": "PAYMENT-SIGNATURE"
+  },
+  "response": {
+    "status": 402,
+    "latency_ms": 800,
+    "headers": {
+      "content-type": "application/json",
+      "payment-required": {
+        "decoded": {
+          "x402Version": 2,
+          "error": "Payment required",
+          "resource": {
+            "url": "https://agent.massive.com/v2/reference/news?limit=10&order=desc&sort=published_utc&ticker=AAPL",
+            "description": "Get the most recent news articles relating to a stock ticker symbol, including a summary of the article and a link to the original source. Can't find what you're looking for? POST feedback to /feedback, no charge.",
+            "mimeType": "application/json",
+            "serviceName": "Massive",
+            "tags": [
+              "news",
+              "articles",
+              "stocks"
+            ],
+            "iconUrl": "https://agent.massive.com/icon.png"
+          },
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "amount": "10000",
+              "payTo": "0x525f6dDcE9aF7a7179D7696aaBfCd5FCd15a21e6",
+              "maxTimeoutSeconds": 60,
+              "extra": {
+                "name": "USD Coin",
+                "version": "2"
+              }
+            }
+          ]
+        }
+      },
+      "date": "Tue, 15 Dec 2026 17:49:45 GMT",
+      "content-length": "96"
+    },
+    "body_bytes": 96,
+    "body_sha256": "0a32141aa8c76c645d9ddb3d0fd78adc0e2076ce57832aef40013d4d41c33d5c",
+    "body_excerpt": "{\"message\":\"See the PAYMENT-REQUIRED header for the payment terms.\",\"status\":\"PAYMENT_REQUIRED\"}"
+  },
+  "paid_response": {
+    "status": 200,
+    "latency_ms": 1634,
+    "headers": {
+      "content-length": "38849",
+      "content-type": "application/json",
+      "date": "Tue, 15 Dec 2026 17:49:46 GMT",
+      "payment-response": {
+        "decoded": {
+          "success": true,
+          "transaction": "0x0322a910e0576401cc92fd0ee997f4c8df77250bf67eb8ea0e98879f6909a56c",
+          "network": "eip155:8453",
+          "payer": "0x37cfCC8a29e9ff9458902B29E31E42dc7B718674"
+        }
+      }
+    },
+    "body_bytes": 38849,
+    "body_sha256": "d576f1991e5419ddbfab74628c6d121762dbb2351cd45310bf5446dccd65a63f",
+    "body_excerpt": "{\"results\":[{\"id\":\"d651a39a9d06ad064a28c0cd0bab3bae1074eb044a9a93aa58edc1dd7292f206\",\"publisher\":{\"name\":\"The Motley Fool\",\"homepage_url\":\"https://www.fool.com/\",\"logo_url\":\"https://s3.massive.com/public/assets/news/logos/themotleyfool.svg\",\"favicon_url\":\"https://s3.massive.com/public/assets/news/favicons/themotleyfool.ico\"},\"title\":\"Cisco, Exxon, Apple: What America's Most Valuable Companies Since 2000 Teach S&P 500 Investors\",\"author\":\"Neil Patel\",\"published_utc\":\"2026-12-15T17:00:02Z\",\"article_url\":\"https://www.fool.com/investing/2026/12/15/cisco-exxon-apple-what-americas-most-valuable-companies-since-2000-teach-s-and-p-500-investors/?source=iedfolrf0000001\",\"tickers\":[\"CSCO\",\"AAPL\",\"MSFT\",\"GOOG\",\"GOOGL\",\"GOOGM\",\"GOOGN\",\"AMZN\",\"META\",\"METAM\",\"NVDA\",\"VOO\"],\"image_url\":\"https://g.foolcdn.com/image/?url=https%3A%2F%2Fcdn.content.foolcdn.com%2Fimages%2F1umn9qeh%2Fproduction%2Fc608edc6523c713633ddf50ab8ac8081c367a06e-2233x1343.jpg&w=1200&op=resize\",\"description\":\"The S&P 500 returned 14.3% annually over the 10 years ending Dec. 9, but its value is increasingly concentrated in a few giant companies whose profits also dominate. Market leaders have turned over repeatedly since 2000: Cisco was the world's most valuable company in 2000, and ExxonMobil fell 74% from its 2007 peak by 2020. Turnover is accelerating, and the top five companies may include at least one newcomer by 2035. Although today's leaders have strong network effects and cash generation, the author argues that an S&P 500 index fund automatically captures new leaders without requiring investors to pick them.\",\"keywords\":[\"S&P 500\",\"market concentration\",\"index fund\",\"market leaders\",\"valuation\",\"dot-com bubble\",\"turnover\",\"diversification\",\"artificial intelligence\",\"network effects\"],\"insights\":[{\"ticker\":\"CSCO\",\"sentiment\":\"negative\",\"sentiment_reasoning\":\"Cisco became the world's most valuable company in March 2000 at $569 billion, but it is used as a cautionary example of how today's leaders can lose their dominance over time.\"},{\"ticker\":\"AAPL\",\"sentiment\":\"neutral\",\"sentiment_reasoning\":\"Apple was worth more than $1 trillion in January 2020 and is cited as a current market giant with strong network effects and profits, but the article warns that today's leaders may not stay on top, so its outlook is presented neutrally.\"},{\"ticker\":\"MSFT\",\"sentiment\":\"neutral\",\"sentiment_reasoning\":\"Microsoft was worth more than $1 trillion in January 2020 and is listed among today's dominant companies, but the article's concern about concentration and future turnover makes its outlook neutral.\"},{\"ticker\":\"GOOG\",\"sentiment\":\"neutral\",\"sentiment_reasoning\":\"Alphabet had just become the fourth U.S. company to reach a $1 trillion valuation in January 2020 and is part of today's concentrated market leadership, with no specific forward judgment given.\"},{\"ticker\":\"GOOGL\",\"sentiment\":\"neutral\",\"sentiment_reasoning\":\"Alphabet had just become the fourth U.S. company to reach a $1 trillion valuation in January 2020 and is part of today's concentrated market leadership, with no specific forward judgment given.\"},{\"ticker\":\"GOOGM\",\"sentiment\":\"neutral\",\"sentiment_reasoning\":\"Alphabet had just become the fourth U.S. company to reach a $1 trillion valuation in January 2020 and is part of today's concentrated market leadership, with no specific forward judgment given.\"},{\"ticker\":\"GOOGN\",\"sentiment\":\"neutral\",\"sentiment_reasoning\":\"Alphabet had just become the fourth U.S. company to reach a $1 trillion valuation in January 2020 and is part of today's concentrated market leadership, with no specific forward judgment given.\"},{\"ticker\":\"AMZN\",\"sentiment\":\"neutral\",\"sentiment_reasoning\":\"Amazon had slipped back below the $1 trillion mark in January 2020 and is mentioned only as an example of shifting market valuations among the largest companies.\"},{\"ticker\":\"META\",\"sentiment\":\"neutral\",\"sentiment_reasoning\":\"Facebook, now Meta Platforms, was the next contender for $1 trillion in January 2020 at a $620 billion valuation, cited as an example of changing leadership without a clear forward vi"
+  },
+  "quality": {
+    "result": "pass",
+    "reason": "all 10 items tag AAPL; newest 0.0 days old",
+    "observed": {
+      "items": 10,
+      "items_without_ticker": 0,
+      "newest": "2026-12-15T17:00:02Z",
+      "newest_age_days": 0.03
+    },
+    "expected": {},
+    "test": {
+      "input": "ticker=AAPL, newest first",
+      "pass_if": "every item tags AAPL; newest item at most 7 days old"
+    },
+    "graded_at": "2026-12-15T17:49:47Z"
+  },
+  "run_id": "20261215T174921Z",
+  "checked_at": "2026-12-15T17:49:45Z"
+}

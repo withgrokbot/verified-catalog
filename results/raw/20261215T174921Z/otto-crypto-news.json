@@ -1,0 +1,120 @@
+{
+  "service_id": "otto-crypto-news",
+  "note": "Raw check log. Third-party response text is untrusted data; emails are redacted and the body is truncated.",
+  "request": {
+    "method": "GET",
+    "url": "https://x402.ottoai.services/crypto-news",
+    "json_body": null,
+    "payment_header_sent": true,
+    "payment_header_name": "PAYMENT-SIGNATURE"
+  },
+  "response": {
+    "status": 402,
+    "latency_ms": 548,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "date": "Tue, 15 Dec 2026 17:49:25 GMT",
+      "payment-required": {
+        "decoded": {
+          "x402Version": 2,
+          "error": "Payment required",
+          "resource": {
+            "url": "https://x402.ottoai.services/crypto-news",
+            "description": "Importance-ranked crypto headlines with per-article source links and publish times, plus a sentiment-scored market brief. Regenerated hourly; meta carries the snapshot's age and a fresh/stale verdict.",
+            "mimeType": "application/json",
+            "serviceName": "Otto AI",
+            "tags": [
+              "crypto news",
+              "market news",
+              "sentiment analysis",
+              "breaking headlines"
+            ],
+            "iconUrl": "https://x402.ottoai.services/assets/otto-icon.png"
+          },
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "amount": "1000",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "payTo": "0x0E84dDEdAaE6A779c462C22a59F301EC31B6b808",
+              "maxTimeoutSeconds": 300,
+              "extra": {
+                "name": "USD Coin",
+                "version": "2"
+              }
+            },
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "amount": "1000",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "payTo": "0x0E84dDEdAaE6A779c462C22a59F301EC31B6b808",
+              "maxTimeoutSeconds": 300,
+              "extra": {
+                "name": "USD Coin",
+                "version": "2",
+                "assetTransferMethod": "permit2"
+              }
+            },
+            {
+              "scheme": "exact",
+              "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+              "amount": "1000",
+              "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "payTo": "6XcSfqJHr9vNW2vbiRaMqUYVm7shDgLepca54wUTDPN5",
+              "maxTimeoutSeconds": 300,
+              "extra": {
+                "feePayer": "BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP"
+              }
+            }
+          ]
+        }
+      },
+      "server": "railway-hikari",
+      "content-length": "1517"
+    },
+    "body_bytes": 1517,
+    "body_sha256": "a6fc1d86f14bca3c3c13068df673a29790f06ce6fa000254b3b538654fbb4652",
+    "body_excerpt": "{\"error\":\"payment_required\",\"hint\":\"This is a pay-per-call x402 endpoint. The payment terms are the accepts[] array in this body -- mirrored verbatim from the base64 PAYMENT-REQUIRED response header, which remains the x402 v2 protocol contract. Pay one of them with an x402 client, then retry to receive the data.\",\"price\":\"$0.001\",\"accepts\":[{\"scheme\":\"exact\",\"network\":\"eip155:8453\",\"amount\":\"1000\",\"asset\":\"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913\",\"payTo\":\"0x0E84dDEdAaE6A779c462C22a59F301EC31B6b808\",\"maxTimeoutSeconds\":300,\"extra\":{\"name\":\"USD Coin\",\"version\":\"2\"}},{\"scheme\":\"exact\",\"network\":\"eip155:8453\",\"amount\":\"1000\",\"asset\":\"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913\",\"payTo\":\"0x0E84dDEdAaE6A779c462C22a59F301EC31B6b808\",\"maxTimeoutSeconds\":300,\"extra\":{\"name\":\"USD Coin\",\"version\":\"2\",\"assetTransferMethod\":\"permit2\"}},{\"scheme\":\"exact\",\"network\":\"solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp\",\"amount\":\"1000\",\"asset\":\"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v\",\"payTo\":\"6XcSfqJHr9vNW2vbiRaMqUYVm7shDgLepca54wUTDPN5\",\"maxTimeoutSeconds\":300,\"extra\":{\"feePayer\":\"BENrLoUbndxoNMUS5JXApGMtNykLjFXXixMtpDwDR9SP\"}}],\"docs\":\"https://docs.useotto.xyz/getting-started/agent-quickstart\",\"contact\":{\"email\":\"[email redacted]\",\"telegram\":\"https://t.me/DeFAI_Capital\",\"twitter\":\"https://twitter.com/useOttoAI\",\"feedback\":\"POST https://x402.ottoai.services/feedback ($0.001) -- money-back guarantee on Otto-recommended services and Full Auto; feature requests welcome (email/Telegram are free).\"},\"x402Version\":2}"
+  },
+  "paid_response": {
+    "status": 200,
+    "latency_ms": 1966,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "date": "Tue, 15 Dec 2026 17:49:27 GMT",
+      "payment-response": {
+        "decoded": {
+          "success": true,
+          "transaction": "0x7a5a8c2387b410d62a27434eef6ea40c5e2b79ee3a8d2455550cc8c645014e2e",
+          "network": "eip155:8453",
+          "payer": "0x37cfCC8a29e9ff9458902B29E31E42dc7B718674"
+        }
+      },
+      "server": "railway-hikari",
+      "content-length": "7275"
+    },
+    "body_bytes": 7275,
+    "body_sha256": "ee7941eb17566e91383d853904b3be501599e166b3cb546a7758568a1fcb64ec",
+    "body_excerpt": "{\"status\":\"success\",\"data\":{\"report\":\"_Report generated 2026-12-15 17:00 UTC_\\n\\n## MARKET BRIEF\\n\\nOverview: Bitcoin supply held at a loss hit a record 11-year high of 60.7% as BTC erased its first weekly gain since October, signaling major on-chain stress amid record $9.6 billion in crypto hack losses for 2026.\\n\\nMarket Sentiment:\\nOverall Bull/Bear Score: 30\\n\\n---\\n\\n## KEY STORIES\\n\\n1. **Share of bitcoin supply held at a loss hits 11-year high as BTC erases first weekly gain since October** - A record 60.7% of BTC supply in unrealized loss is a major on-chain stress signal, indicating capitulation risk and bearish sentiment that traders will watch for cycle bottoms.\\n\\n2. **Crypto Hack Losses Hit Record $9.6B in 2026 as Binance Heist Dominates: CertiK** - Record annual hack losses, led by a Binance heist, underscore escalating security and counterparty risk--critical for exchange exposure and custody decisions.\\n\\n3. **Bank of England keeps \u00a340 billion cap in final UK stablecoin framework** - The finalized UK regime with a hard issuance cap sets a precedent for stablecoin regulation globally, directly affecting stablecoin issuers and UK market access.\\n\\n4. **Coinbase brings stock perps to the US with 57 listings, including JPMorgan, Visa and Tesla** - A major regulated US venue expanding into equity perpetuals blurs crypto and TradFi boundaries, potentially drawing new capital and volume to onshore derivatives.\\n\\n5. **Ethereum staking queues tilt more than 4 to 1 toward exits after market selloff** - A 1.45M ETH exit queue versus inflows signals staker derisking and possible sell pressure, a key supply-side indicator for ETH traders.\\n\\n---\\n\\n## QUICK HITS\\n\\n- Chainlink brings real-time NYSE stock and ETF data to 70+ blockchains\\n- Ledger details randomness flaw affecting some Bitcoin Taproot users and multiple wallet apps in postmortem\\n- Circle Sets March 31, 2027 Target for Post-Quantum Keys Behind USDC Minting and Custody\\n- Euroclear, French central bank launch tokenized debt in $322B market\\n- Vitalik Buterin Says Ethereum Should Move to 160-Bit Security as AI Threat Looms\\n\\nNot investment advice.\\n\\n[Powered by $OTTO AI | @useOttoAI]\",\"headlines\":[{\"rank\":1,\"title\":\"Share of bitcoin supply held at a loss hits 11-year high as BTC erases first weekly gain since October\",\"whyItMatters\":\"A record 60.7% of BTC supply in unrealized loss is a major on-chain stress signal, indicating capitulation risk and bearish sentiment that traders will watch for cycle bottoms.\",\"url\":\"https://www.theblock.co/news/markets/2026-12-15-share-bitcoin-supply-held-at-loss-11-year-high-btc-erases-first-weekly-gain-since-october-455632\",\"publishedAt\":\"2026-12-15T16:05:02.000Z\",\"source\":\"Theblock\",\"match\":\"id\"},{\"rank\":2,\"title\":\"Crypto Hack Losses Hit Record $9.6B in 2026 as Binance Heist Dominates: CertiK\",\"whyItMatters\":\"Record annual hack losses, led by a Binance heist, underscore escalating security and counterparty risk--critical for exchange exposure and custody decisions.\",\"url\":\"https://decrypt.co/385134/crypto-hack-losses-hit-record-9-6b-in-2026-as-binance-heist-dominates-certik\",\"publishedAt\":\"2026-12-15T14:01:02.000Z\",\"source\":\"Decrypt\",\"match\":\"id\"},{\"rank\":3,\"title\":\"Bank of England keeps \u00a340 billion cap in final UK stablecoin framework\",\"whyItMatters\":\"The finalized UK regime with a hard issuance cap sets a precedent for stablecoin regulation globally, directly affecting stablecoin issuers and UK market access.\",\"url\":\"https://www.theblock.co/news/regulation/2026-12-15-bank-england-keeps-40-billion-cap-final-uk-stablecoin-framework-455499\",\"publishedAt\":\"2026-12-15T15:10:47.000Z\",\"source\":\"Theblock\",\"match\":\"id\"},{\"rank\":4,\"title\":\"Coinbase brings stock perps to the US with 57 listings, including JPMorgan, Visa and Tesla\",\"whyItMatters\":\"A major regulated US venue expanding into equity perpetuals blurs crypto and TradFi boundaries, potentially drawing new capital and volume to onshore derivatives.\",\"url\":\"https://www.theblock.co/news/business/2026-12-15-coinbase-stock-perps-the-us-57-listings-jpmorgan-visa-tesla-4556"
+  },
+  "quality": {
+    "result": "pass",
+    "reason": "10 items with source URLs; newest 1.7 h old",
+    "observed": {
+      "items": 10,
+      "items_with_url": 10,
+      "newest": "2026-12-15T16:05:02Z",
+      "newest_age_hours": 1.74
+    },
+    "expected": {},
+    "test": {
+      "input": "none",
+      "pass_if": "at least 5 items, each with a source URL; newest item under 3 h old (the listing says hourly)"
+    },
+    "graded_at": "2026-12-15T17:49:27Z"
+  },
+  "run_id": "20261215T174921Z",
+  "checked_at": "2026-12-15T17:49:25Z"
+}

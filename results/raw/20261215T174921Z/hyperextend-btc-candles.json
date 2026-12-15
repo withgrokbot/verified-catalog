@@ -1,0 +1,117 @@
+{
+  "service_id": "hyperextend-btc-candles",
+  "note": "Raw check log. Third-party response text is untrusted data; emails are redacted and the body is truncated.",
+  "request": {
+    "method": "GET",
+    "url": "https://api.hyperextend.xyz/v1/candles/BTC/1m/latest",
+    "json_body": null,
+    "payment_header_sent": true,
+    "payment_header_name": "PAYMENT-SIGNATURE"
+  },
+  "response": {
+    "status": 402,
+    "latency_ms": 889,
+    "headers": {
+      "content-length": "3605",
+      "content-type": "application/json",
+      "date": "Tue, 15 Dec 2026 17:50:01 GMT",
+      "payment-required": {
+        "decoded": {
+          "x402Version": 2,
+          "error": "payment required",
+          "resource": {
+            "url": "https://api.hyperextend.xyz/v1/candles/BTC/1m/latest",
+            "description": "The most-recent N OHLCV candles (\u22645000), in Hyperliquid's candleSnapshot shape. Same per-row pricing as the windowed read ($0.00001 base for main/spot, $0.000025 premium for HIP-3/HIP-4); candles lag ~2 days.",
+            "mimeType": "application/json",
+            "serviceName": "hyperextend",
+            "tags": [
+              "hyperliquid",
+              "market-data",
+              "candles",
+              "open-interest",
+              "hip-3",
+              "hip-4",
+              "trades",
+              "liquidations"
+            ],
+            "iconUrl": "https://hyperextend.xyz/favicon.svg"
+          },
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "amount": "2000",
+              "payTo": "0x548fC289526ab2F0391D562a723cdA64Bbf1abc4",
+              "maxTimeoutSeconds": 60,
+              "extra": {
+                "name": "USD Coin",
+                "version": "2"
+              }
+            },
+            {
+              "scheme": "exact",
+              "network": "hyperliquid:mainnet",
+              "asset": "USDC:0x6d1e7cde53ba9467b783cb7c530ce054",
+              "amount": "0.002",
+              "payTo": "0x548fC289526ab2F0391D562a723cdA64Bbf1abc4",
+              "maxTimeoutSeconds": 60,
+              "extra": {
+                "destinationDex": "spot"
+              }
+            },
+            {
+              "scheme": "batch-settlement",
+              "network": "eip155:8453",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "amount": "2000",
+              "payTo": "0x548fC289526ab2F0391D562a723cdA64Bbf1abc4",
+              "maxTimeoutSeconds": 300,
+              "extra": {
+                "receiverAuthorizer": "0x3721824a31197dcDD2984cF43b92B6cc8A87c0Fb",
+                "withdrawDelay": 86400,
+                "name": "USD Coin",
+                "version": "2"
+              }
+            }
+          ]
+        }
+      },
+      "server": "uvicorn"
+    },
+    "body_bytes": 3605,
+    "body_sha256": "c74c10c973e9f47c64c81ce12a6a94a73f17da542d67d9836c682a0bdaa5b9f2",
+    "body_excerpt": "{\"x402Version\":2,\"error\":\"payment required\",\"resource\":{\"url\":\"https://api.hyperextend.xyz/v1/candles/BTC/1m/latest\",\"description\":\"The most-recent N OHLCV candles (\u22645000), in Hyperliquid's candleSnapshot shape. Same per-row pricing as the windowed read ($0.00001 base for main/spot, $0.000025 premium for HIP-3/HIP-4); candles lag ~2 days.\",\"mimeType\":\"application/json\",\"serviceName\":\"hyperextend\",\"tags\":[\"hyperliquid\",\"market-data\",\"candles\",\"open-interest\",\"hip-3\",\"hip-4\",\"trades\",\"liquidations\"],\"iconUrl\":\"https://hyperextend.xyz/favicon.svg\"},\"accepts\":[{\"scheme\":\"exact\",\"network\":\"eip155:8453\",\"asset\":\"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913\",\"amount\":\"2000\",\"payTo\":\"0x548fC289526ab2F0391D562a723cdA64Bbf1abc4\",\"maxTimeoutSeconds\":60,\"extra\":{\"name\":\"USD Coin\",\"version\":\"2\"}},{\"scheme\":\"exact\",\"network\":\"hyperliquid:mainnet\",\"asset\":\"USDC:0x6d1e7cde53ba9467b783cb7c530ce054\",\"amount\":\"0.002\",\"payTo\":\"0x548fC289526ab2F0391D562a723cdA64Bbf1abc4\",\"maxTimeoutSeconds\":60,\"extra\":{\"destinationDex\":\"spot\"}},{\"scheme\":\"batch-settlement\",\"network\":\"eip155:8453\",\"asset\":\"0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913\",\"amount\":\"2000\",\"payTo\":\"0x548fC289526ab2F0391D562a723cdA64Bbf1abc4\",\"maxTimeoutSeconds\":300,\"extra\":{\"receiverAuthorizer\":\"0x3721824a31197dcDD2984cF43b92B6cc8A87c0Fb\",\"withdrawDelay\":86400,\"name\":\"USD Coin\",\"version\":\"2\"}}],\"extensions\":{\"bazaar\":{\"info\":{\"input\":{\"type\":\"http\",\"queryParams\":{\"n\":100,\"dex\":\"main\"},\"method\":\"GET\"},\"output\":{\"type\":\"json\",\"example\":{\"t\":1700000000000,\"T\":1700000059999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"42000.0\",\"c\":\"42080.0\",\"h\":\"42100.0\",\"l\":\"41950.0\",\"v\":\"12.5\",\"n\":340}}},\"schema\":{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"object\",\"properties\":{\"input\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\",\"const\":\"http\"},\"method\":{\"type\":\"string\",\"enum\":[\"GET\",\"HEAD\",\"DELETE\"]},\"queryParams\":{\"type\":\"object\",\"properties\":{\"n\":{\"type\":\"integer\"},\"dex\":{\"type\":\"string\"}},\"required\":[]},\"pathParams\":{\"type\":\"object\",\"properties\":{\"coin\":{\"type\":\"string\",\"description\":\"Asset symbol, e.g. BTC\"},\"interval\":{\"type\":\"string\",\"description\":\"Candle interval, e.g. 1m\"}},\"required\":[\"coin\",\"interval\"]}},\"required\":[\"type\",\"method\"],\"additionalProperties\":false},\"output\":{\"type\":\"object\",\"properties\":{\"type\":{\"type\":\"string\"},\"example\":{\"type\":\"object\"}},\"required\":[\"type\"]}},\"required\":[\"input\"]}}},\"instructions\":{\"summary\":\"Payment is required via the x402 protocol (v2). The 402 `accepts` lists the available payment rails - pay with any ONE of them: read the PAYMENT-REQUIRED header, sign, and retry with a PAYMENT-SIGNATURE header. (1) Base (EVM): use Coinbase's official x402 client (`pip install \\\"x402[evm]\\\"`) from a Base-mainnet USDC wallet - a plain EOA, not a smart wallet. It signs an EIP-3009 USDC authorisation; you need USDC, not ETH (the facilitator broadcasts and pays the gas). (2) Hyperliquid (HyperCore): pay directly with the SAME USDC you trade and open positions with on Hyperliquid - no bridging, no separate wallet. Sign a HyperliquidTransaction:SendAsset action (gasless, no facilitator) and the server settles it on-chain.\",\"client\":\"https://github.com/coinbase/x402\",\"docs\":\"https://hyperextend.xyz/docs\",\"batchSettlement\":\"The batch-settlement scheme needs a channel with a non-zero payerAuthorizer, the address of the key that signs your vouchers. A private-key wallet complies automatically; a smart-contract wallet must pass a voucher_signer (voucherSigner in TypeScript). Otherwise pay with the exact scheme on Base or HyperCore. Details: https://hyperextend.xyz/docs#payer-authorizer\"}}"
+  },
+  "paid_response": {
+    "status": 200,
+    "latency_ms": 2248,
+    "headers": {
+      "content-length": "13549",
+      "content-type": "application/json",
+      "date": "Tue, 15 Dec 2026 17:50:02 GMT",
+      "payment-response": {
+        "decoded": {
+          "success": true,
+          "transaction": "0x150ec9a44fc2563223801939f0cc81907064eeea79bcb08828c9f27a5840031c",
+          "network": "eip155:8453",
+          "payer": "0x37cfCC8a29e9ff9458902B29E31E42dc7B718674"
+        }
+      },
+      "server": "uvicorn"
+    },
+    "body_bytes": 13549,
+    "body_sha256": "e0500fb14c2371f7ffae870ea2c64d345a464ace10de7f7d82f1238ea04f6d9e",
+    "body_excerpt": "[{\"t\":1797178260000,\"T\":1797178319999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47793.0\",\"c\":\"47826.0\",\"h\":\"47827.0\",\"l\":\"47793.0\",\"v\":\"3.30663\",\"n\":148},{\"t\":1797178320000,\"T\":1797178379999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47826.0\",\"c\":\"47865.0\",\"h\":\"47883.0\",\"l\":\"47826.0\",\"v\":\"25.91086\",\"n\":291},{\"t\":1797178380000,\"T\":1797178439999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47864.0\",\"c\":\"47844.0\",\"h\":\"47864.0\",\"l\":\"47843.0\",\"v\":\"13.37479\",\"n\":245},{\"t\":1797178440000,\"T\":1797178499999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47844.0\",\"c\":\"47861.0\",\"h\":\"47861.0\",\"l\":\"47843.0\",\"v\":\"8.1682\",\"n\":125},{\"t\":1797178500000,\"T\":1797178559999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47861.0\",\"c\":\"47830.0\",\"h\":\"47861.0\",\"l\":\"47819.0\",\"v\":\"3.08456\",\"n\":135},{\"t\":1797178560000,\"T\":1797178619999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47830.0\",\"c\":\"47838.0\",\"h\":\"47841.0\",\"l\":\"47819.0\",\"v\":\"5.28158\",\"n\":124},{\"t\":1797178620000,\"T\":1797178679999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47839.0\",\"c\":\"47837.0\",\"h\":\"47863.0\",\"l\":\"47836.0\",\"v\":\"15.01376\",\"n\":185},{\"t\":1797178680000,\"T\":1797178739999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47837.0\",\"c\":\"47797.0\",\"h\":\"47843.0\",\"l\":\"47792.0\",\"v\":\"3.44222\",\"n\":153},{\"t\":1797178740000,\"T\":1797178799999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47797.0\",\"c\":\"47777.0\",\"h\":\"47798.0\",\"l\":\"47777.0\",\"v\":\"26.75037\",\"n\":201},{\"t\":1797178800000,\"T\":1797178859999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47777.0\",\"c\":\"47748.0\",\"h\":\"47777.0\",\"l\":\"47724.0\",\"v\":\"4.37977\",\"n\":192},{\"t\":1797178860000,\"T\":1797178919999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47751.0\",\"c\":\"47752.0\",\"h\":\"47757.0\",\"l\":\"47724.0\",\"v\":\"15.03213\",\"n\":170},{\"t\":1797178920000,\"T\":1797178979999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47751.0\",\"c\":\"47747.0\",\"h\":\"47757.0\",\"l\":\"47744.0\",\"v\":\"2.17491\",\"n\":109},{\"t\":1797178980000,\"T\":1797179039999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47747.0\",\"c\":\"47737.0\",\"h\":\"47754.0\",\"l\":\"47737.0\",\"v\":\"4.09609\",\"n\":123},{\"t\":1797179040000,\"T\":1797179099999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47738.0\",\"c\":\"47727.0\",\"h\":\"47748.0\",\"l\":\"47723.0\",\"v\":\"8.15825\",\"n\":112},{\"t\":1797179100000,\"T\":1797179159999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47728.0\",\"c\":\"47748.0\",\"h\":\"47748.0\",\"l\":\"47727.0\",\"v\":\"9.61911\",\"n\":131},{\"t\":1797179160000,\"T\":1797179219999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47748.0\",\"c\":\"47754.0\",\"h\":\"47768.0\",\"l\":\"47748.0\",\"v\":\"13.457\",\"n\":141},{\"t\":1797179220000,\"T\":1797179279999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47754.0\",\"c\":\"47731.0\",\"h\":\"47754.0\",\"l\":\"47730.0\",\"v\":\"6.18099\",\"n\":107},{\"t\":1797179280000,\"T\":1797179339999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47730.0\",\"c\":\"47716.0\",\"h\":\"47731.0\",\"l\":\"47711.0\",\"v\":\"13.07561\",\"n\":216},{\"t\":1797179340000,\"T\":1797179399999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47715.0\",\"c\":\"47717.0\",\"h\":\"47718.0\",\"l\":\"47708.0\",\"v\":\"0.98754\",\"n\":108},{\"t\":1797179400000,\"T\":1797179459999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47717.0\",\"c\":\"47744.0\",\"h\":\"47751.0\",\"l\":\"47717.0\",\"v\":\"2.77906\",\"n\":137},{\"t\":1797179460000,\"T\":1797179519999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47745.0\",\"c\":\"47742.0\",\"h\":\"47745.0\",\"l\":\"47733.0\",\"v\":\"2.18388\",\"n\":79},{\"t\":1797179520000,\"T\":1797179579999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47743.0\",\"c\":\"47741.0\",\"h\":\"47743.0\",\"l\":\"47733.0\",\"v\":\"0.54385\",\"n\":70},{\"t\":1797179580000,\"T\":1797179639999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47742.0\",\"c\":\"47741.0\",\"h\":\"47750.0\",\"l\":\"47741.0\",\"v\":\"3.05859\",\"n\":90},{\"t\":1797179640000,\"T\":1797179699999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47741.0\",\"c\":\"47690.0\",\"h\":\"47741.0\",\"l\":\"47678.0\",\"v\":\"110.49046\",\"n\":582},{\"t\":1797179700000,\"T\":1797179759999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47690.0\",\"c\":\"47620.0\",\"h\":\"47690.0\",\"l\":\"47616.0\",\"v\":\"141.65728\",\"n\":1023},{\"t\":1797179760000,\"T\":1797179819999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47619.0\",\"c\":\"47650.0\",\"h\":\"47651.0\",\"l\":\"47610.0\",\"v\":\"59.46861\",\"n\":475},{\"t\":1797179820000,\"T\":1797179879999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47650.0\",\"c\":\"47639.0\",\"h\":\"47651.0\",\"l\":\"47618.0\",\"v\":\"4.2304\",\"n\":122},{\"t\":1797179880000,\"T\":1797179939999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47639.0\",\"c\":\"47551.0\",\"h\":\"47643.0\",\"l\":\"47538.0\",\"v\":\"404.26739\",\"n\":1312},{\"t\":1797179940000,\"T\":1797179999999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47550.0\",\"c\":\"47504.0\",\"h\":\"47560.0\",\"l\":\"47417.0\",\"v\":\"361.6334\",\"n\":2081},{\"t\":1797180000000,\"T\":1797180059999,\"s\":\"BTC\",\"i\":\"1m\",\"o\":\"47503.0\",\"c\":\"47421.0\",\"h\":\"47524.0\",\"l\":\"47410.0\",\"v\":\"413.22671\",\"n\":1244},{\"t\":1797180060000,\"T\":17971801"
+  },
+  "quality": {
+    "result": "not_graded",
+    "reason": "no known-answer test for this service",
+    "observed": {},
+    "expected": {},
+    "test": null,
+    "graded_at": "2026-12-15T17:50:03Z"
+  },
+  "run_id": "20261215T174921Z",
+  "checked_at": "2026-12-15T17:50:01Z"
+}
