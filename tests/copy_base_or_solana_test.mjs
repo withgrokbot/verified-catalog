@@ -28,9 +28,9 @@ test("free result access.then and its OpenAPI example: USDC on Base or Solana", 
     "$0.02 USDC on Base or Solana for the full check of this endpoint via x402 (HTTP 402)");
 });
 
-test("/docs line: paying 402xAgent itself is USDC on Base or Solana", () => {
+test("/docs line: the 402xAgent check accepts USDC on Base or Solana, and other paid routes are USDC on Base", () => {
   const h = docsHtml("https://402xagent.com", H);
-  assert.ok(h.includes("<p>Checks read target terms on Base and Solana; paying 402xAgent itself is USDC on Base or Solana.</p>"));
+  assert.ok(h.includes("<p>Checks read target terms on Base and Solana; the 402xAgent check accepts USDC on Base or Solana, and other paid routes are USDC on Base.</p>"));
   assert.ok(!h.includes("paying 402xAgent itself is USDC on Base only"));
 });
 

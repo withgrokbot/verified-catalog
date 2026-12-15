@@ -4885,9 +4885,9 @@ test("0.57.0 review: the confirm probe runs only after access is granted: an unp
   spotTargetMode = "402";
 });
 
-test("0.57.0 /docs says checks read Base and Solana terms, and paying 402xAgent is USDC on Base or Solana", async () => {
+test("0.57.0 /docs says checks read Base and Solana terms, and the 402xAgent check accepts USDC on Base or Solana", async () => {
   const { docsHtml } = await import("../worker/src/pages.js");
-  assert.match(docsHtml("https://402xagent.com", "https://api.402xagent.com"), /<p>Checks read target terms on Base and Solana; paying 402xAgent itself is USDC on Base or Solana\.<\/p>/);
+  assert.match(docsHtml("https://402xagent.com", "https://api.402xagent.com"), /<p>Checks read target terms on Base and Solana; the 402xAgent check accepts USDC on Base or Solana, and other paid routes are USDC on Base\.<\/p>/);
 });
 
 // ---------------------------------------------------------------- 0.57.1: free Try-it box on /docs
@@ -4935,7 +4935,7 @@ test("0.57.1 /docs try-it: everything outside the new section is byte-identical 
     const h = docsHtml("https://402xagent.com", "https://api.402xagent.com", { endpointReport: er, watchtower: wt, tryIt: { freePerDay: 5 } });
     assert.ok(TRY_RE.test(h));
     // Copy-only "Base or Solana" docs wording: put the older "USDC on Base only" back before hashing against the 0.57.0 fixture.
-    const baseOnly = (t) => t.split("paying 402xAgent itself is USDC on Base or Solana.</p>").join("paying 402xAgent itself is USDC on Base only.</p>");
+    const baseOnly = (t) => t.split("the 402xAgent check accepts USDC on Base or Solana, and other paid routes are USDC on Base.</p>").join("paying 402xAgent itself is USDC on Base only.</p>");
     assert.equal(sha(baseOnly(h.replace(TRY_RE, ""))), want[`docs_er${+er}_wt${+wt}`], `docs er=${er} wt=${wt} outside the section`);
     assert.equal(sha(baseOnly(docsHtml("https://402xagent.com", "https://api.402xagent.com", { endpointReport: er, watchtower: wt, tryIt: false }))), want[`docs_er${+er}_wt${+wt}`], "tryIt:false gives the old page");
   }
