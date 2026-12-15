@@ -22,7 +22,7 @@ export const BAZAAR_SERVICE_NAME = "402xAgent Check";
 export const BAZAAR_ICON_URL = "https://402xagent.com/apple-touch-icon.png";
 export const BAZAAR_META = Object.freeze({
   spot: { tags: ["x402", "pre-payment-check", "payment-verification", "signed-receipts", "infra"],
-    description: (c) => `Unpaid probe of an x402 URL: pay, skip or recheck verdict on its live terms (payTo, network, asset, price), with an Ed25519-signed receipt. Never pays the target. $${c.priceUsd} USDC on Base after ${c.freePerDay} free checks per UTC day.` },
+    description: (c) => `Unpaid probe of an x402 URL: pay, skip or recheck verdict on its live terms (payTo, network, asset, price), with an Ed25519-signed receipt. Never pays the target. $${c.priceUsd} USDC on Base or Solana after ${c.freePerDay} free checks per UTC day.` },
   lookup: { tags: ["x402", "catalog", "reliability", "receipts", "infra"] },
   paymentStatus: { tags: ["x402", "payments", "reconcile", "base", "usdc"] },
   report: { tags: ["x402", "reports", "drift", "receipts", "base"] },

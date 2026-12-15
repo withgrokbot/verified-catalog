@@ -219,7 +219,23 @@ export function strip0710(body) {
     return JSON.stringify(j, null, ind ? ind.length : undefined) + nl;
   } catch (_) { return body; }
 }
+// Copy-only "Base or Solana" wording (spot-check 402 description, free-result access.then + its OpenAPI example,
+// /.well-known/x402 spot-check entry, MCP endpoint_spot_check description): snapshots put the older "USDC on Base"
+// wording back, so every older fixture still proves every other byte is unchanged. Exact phrases only (blog text that
+// quotes other services' "USDC on Base or Solana" is untouched). The new wording is asserted in tests/copy_base_or_solana_test.mjs.
+export const COPY_BASE_OR_SOLANA = [
+  [" USDC on Base or Solana after ", " USDC on Base after "],
+  [" USDC on Base or Solana for the full check of this endpoint via x402", " USDC on Base for the full check of this endpoint via x402"],
+  ["then $0.02 USDC on Base or Solana a check", "then $0.02 a check"],
+  ["then $0.02 USDC a check on Base or Solana via x402", "then $0.02 USDC a check on Base via x402"],
+];
+export function restoreBaseOnlyCopy(body) {
+  if (typeof body !== "string" || !body.includes("Base or Solana")) return body;
+  for (const [n, o] of COPY_BASE_OR_SOLANA) body = body.split(n).join(o);
+  return body;
+}
 export function as0589(key, body) {
+  body = restoreBaseOnlyCopy(body);
   body = strip0710(as0598(key, strip0610(strip0620(key, strip0720(strip0662(body))))));
   if (process.env.SNAP_KEEP_0590 === "1" || typeof body !== "string") return body;
   if (/\/llms\.txt \[/.test(key)) return body.replace(LLMS_0590_LINE, "");
@@ -255,10 +271,21 @@ export function restoreListCache0770(key, headers) {
   out["cache-control"] = (wantsHtml || u.searchParams.has("type")) ? "public, max-age=60" : "public, max-age=300";
   return out;
 }
+// The x402 PAYMENT-REQUIRED header is base64 JSON that repeats resource.description; put the older Base-only copy back there too.
+export function restoreBaseOnlyHeader(headers) {
+  const v = headers && headers["payment-required"];
+  if (typeof v !== "string") return headers;
+  try {
+    const text = Buffer.from(v, "base64").toString("utf8");
+    const back = restoreBaseOnlyCopy(text);
+    if (back === text || Buffer.from(text, "utf8").toString("base64") !== v) return headers;
+    return { ...headers, "payment-required": Buffer.from(back, "utf8").toString("base64") };
+  } catch (_) { return headers; }
+}
 function snapHeaders(key, res, norm) {
   const headers = {};
   for (const [k, v] of [...res.headers.entries()].sort()) headers[k] = norm(v);
-  return restoreListCache0770(key, headers);
+  return restoreBaseOnlyHeader(restoreListCache0770(key, headers));
 }
 
 export async function snapshot(workerPath, onResponse = null) { // 0.58.9: optional onResponse(key, res, body) tap (bodies402.mjs)
@@ -346,7 +373,7 @@ export async function snapshot0583(workerPath) {
     const [accept, ua] = a ? a.split("|") : [null, null];
     const headers = an === "html" ? HTML : { "cf-connecting-ip": "203.0.113.9", ...(ua ? { "user-agent": ua } : {}), ...(accept ? { accept } : {}) };
     const res = await mod.default.fetch(new Request(h + "/pricing", { headers }), env, { waitUntil() {}, passThroughOnException() {} });
-    const body = strip0781(strip0610(strip0620("", await res.text()))); // 0.61.0, 0.78.1 nav/footer
+    const body = restoreBaseOnlyCopy(strip0781(strip0610(strip0620("", await res.text())))); // 0.61.0, 0.78.1 nav/footer
     const key = `GET ${h}/pricing [${an}]`;
     out[key] = { status: res.status, headers: snapHeaders(key, res, norm), sha256: createHash("sha256").update(norm(body)).digest("hex") };
   }
