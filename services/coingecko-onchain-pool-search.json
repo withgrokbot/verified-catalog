@@ -42,11 +42,11 @@
   },
   "paid_receipts": 7,
   "latest": {
-    "checked_at": "2026-12-16T06:57:35Z",
+    "checked_at": "2026-12-16T22:10:33Z",
     "mode": "dry-run",
     "reachable": true,
     "http_status": 402,
-    "latency_ms": 123,
+    "latency_ms": 160,
     "x402_challenge": true,
     "x402_version": 2,
     "advertised_price_usd": "0.01",
@@ -58,16 +58,16 @@
     "payment_refused_reason": null,
     "error": null,
     "quality": null,
-    "raw_log": "results/raw/20261216T065734Z/coingecko-onchain-pool-search.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261216T065734Z/coingecko-onchain-pool-search.json"
+    "raw_log": "results/raw/20261216T221033Z/coingecko-onchain-pool-search.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261216T221033Z/coingecko-onchain-pool-search.json"
   },
   "history_summary": {
-    "checks": 89,
-    "reachable": 89,
-    "x402_challenge_ok": 89,
+    "checks": 90,
+    "reachable": 90,
+    "x402_challenge_ok": 90,
     "paid_checks": 7,
     "first_checked": "2026-09-30T01:01:51Z",
-    "last_checked": "2026-12-16T06:57:35Z",
+    "last_checked": "2026-12-16T22:10:33Z",
     "days_observed": 75,
     "first_seen": "2026-09-30T01:01:51Z"
   }
