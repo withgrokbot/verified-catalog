@@ -369,7 +369,7 @@ async function settle(req, cd, deps, resourceUrl) {
   const hdr = deps.paymentHeader(req);
   if (!hdr) return { none: true };
   const payload = deps.decodePaymentHeader(hdr);
-  if (!payload) return { error: "payment header is not valid base64 JSON x402 payload" };
+  if (!payload) return { error: (deps.paymentHeaderError ? deps.paymentHeaderError(hdr) : "payment header is not valid base64 or base64url") };
   const bad = deps.checkPayload(payload, cd);
   if (bad) return { error: "payment rejected: " + bad };
   return { payload, go: async () => {

@@ -6,7 +6,7 @@
 // succeeded; otherwise 422 "not charged". No free tier.
 // Fails closed: PDF_TABLES must be "1" (route 404s otherwise) and env.APIFY_TOKEN must be set (503, nothing quoted or charged).
 import { assertSafeUrl, API_ORIGIN } from "./spotcheck.js";
-import { cfg, checkPayload, decodePaymentHeader, verifyAndSettle, paymentRequirements, takeFree } from "./lib.js";
+import { cfg, checkPayload, decodePaymentHeader, paymentHeaderError, verifyAndSettle, paymentRequirements, takeFree } from "./lib.js";
 
 export const PDF_PATH = "/v1/products/pdf-tables";
 export const PDF_DEFAULT_PRICE_ATOMIC = "5000"; // $0.005 per digital page (ocr=never)
@@ -211,7 +211,7 @@ export async function handlePdfTables(req, env, ctx, url, opts = {}) {
   if (!hdr) { const body = paymentRequired(c, resourceUrl, q, "Payment required"); return J(body, 402, { "payment-required": b64(body) }); }
   const payload = decodePaymentHeader(hdr);
   const cc = { ...c, priceAtomic: q.amountAtomic };
-  if (!payload) { const body = paymentRequired(c, resourceUrl, q, "payment header is not valid base64 JSON x402 payload"); return J(body, 402, { "payment-required": b64(body) }); }
+  if (!payload) { const body = paymentRequired(c, resourceUrl, q, paymentHeaderError(hdr)); return J(body, 402, { "payment-required": b64(body) }); }
   const bad = checkPayload(payload, cc);
   if (bad) { const body = paymentRequired(c, resourceUrl, q, "payment rejected: " + bad); return J(body, 402, { "payment-required": b64(body) }); }
 

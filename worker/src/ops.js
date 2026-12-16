@@ -30,7 +30,7 @@ export function failReason(text) {
   if (/valid_before|valid_after|validbefore|validafter|expired|too early|not yet valid/.test(t)) return "expired";
   if (/insufficient|amount does not match|value does not match|invalid_exact_evm_payload_authorization_value/.test(t)) return "insufficient_amount";
   if (/scheme or network|invalid_network|unsupported_scheme|asset is not|invalid_asset|x402version|network_mismatch/.test(t)) return "wrong_network_or_asset";
-  if (/signature|invalid_exact_evm_payload(?!_authorization_va)|recover|not valid base64|invalid_payload/.test(t)) return "bad_sig";
+  if (/signature|invalid_exact_evm_payload(?!_authorization_va)|recover|not valid base64|invalid_payload|payment header/.test(t)) return "bad_sig"; // 0.80.1: every header-decode reason
   return "other";
 }
 

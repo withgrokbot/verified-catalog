@@ -7,7 +7,7 @@
 // Off switch: P2M=off (route 404s and every discovery surface drops the entries; the machine snapshots run with it off).
 import { htmlToMarkdown, parseRobots, P2M_VERSION } from "./page2md.js";
 import { assertSafeUrl, API_ORIGIN, CANON_ORIGIN } from "./spotcheck.js";
-import { cfg, checkPayload, decodePaymentHeader, verifyAndSettle, paymentRequirements, takeFree, utcDay } from "./lib.js";
+import { cfg, checkPayload, decodePaymentHeader, paymentHeaderError, verifyAndSettle, paymentRequirements, takeFree, utcDay } from "./lib.js";
 
 export const P2M_PATH = "/v1/products/page-to-markdown";
 export const P2M_DEFAULT_PRICE_ATOMIC = "2000"; // $0.002 USDC (6 decimals)
@@ -114,7 +114,7 @@ export async function handlePageToMarkdown(req, env, ctx, url, opts = {}) {
   let payload = null, freeKey = null;
   if (hdr) {
     payload = decodePaymentHeader(hdr);
-    if (!payload) return J(p2mPaymentRequired(c, resourceUrl, "payment header is not valid base64 JSON x402 payload"), 402, { "payment-required": b64(p2mPaymentRequired(c, resourceUrl, "invalid payment header")) });
+    if (!payload) { const err = paymentHeaderError(hdr); const body = p2mPaymentRequired(c, resourceUrl, err); return J(body, 402, { "payment-required": b64(body) }); }
     const bad = checkPayload(payload, c);
     if (bad) { const body = p2mPaymentRequired(c, resourceUrl, "payment rejected: " + bad); return J(body, 402, { "payment-required": b64(body) }); }
   } else {
