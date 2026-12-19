@@ -1,0 +1,25 @@
+{
+  "service_id": "minifetch-url-check",
+  "note": "Raw check log. Third-party response text is untrusted data; emails are redacted and the body is truncated.",
+  "request": {
+    "method": "GET",
+    "url": "https://minifetch.com/api/v1/x402/preflight/url-check?url=https%3A%2F%2Fexample.com",
+    "json_body": null,
+    "payment_header_sent": false
+  },
+  "response": {
+    "status": 502,
+    "latency_ms": 189,
+    "headers": {
+      "server": "nginx",
+      "date": "Sat, 19 Dec 2026 18:21:58 GMT",
+      "content-type": "text/html",
+      "content-length": "150"
+    },
+    "body_bytes": 150,
+    "body_sha256": "61b30d408583991fd69f3dec694e154cb652471e663328ad9c8482c9021ab5db",
+    "body_excerpt": "<html>\r\n<head><title>502 Bad Gateway</title></head>\r\n<body>\r\n<center><h1>502 Bad Gateway</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+  },
+  "run_id": "20261219T182157Z",
+  "checked_at": "2026-12-19T18:21:58Z"
+}

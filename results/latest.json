@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-18T18:51:19Z",
-  "run_id": "20261218T185119Z",
+  "generated_at": "2026-12-19T18:21:57Z",
+  "run_id": "20261219T182157Z",
   "mode": "dry-run",
   "checker_version": "0.2.0",
   "summary": {
@@ -27,7 +27,7 @@
   "results": [
     {
       "service_id": "402rates-ping",
-      "checked_at": "2026-12-18T18:51:20Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -36,7 +36,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 482,
+      "latency_ms": 446,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -87,12 +87,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/402rates-ping.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/402rates-ping.json"
     },
     {
       "service_id": "apitoll-edgar-filings",
-      "checked_at": "2026-12-18T18:51:19Z",
+      "checked_at": "2026-12-19T18:21:58Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -101,7 +101,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 529,
+      "latency_ms": 428,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -136,12 +136,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/apitoll-edgar-filings.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/apitoll-edgar-filings.json"
     },
     {
       "service_id": "bilbop-brand-feedback",
-      "checked_at": "2026-12-18T18:51:20Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -150,7 +150,7 @@
       },
       "reachable": false,
       "http_status": null,
-      "latency_ms": 23,
+      "latency_ms": 53,
       "error": "URLError: [Errno -2] Name or service not known",
       "x402_challenge": false,
       "x402_version": null,
@@ -168,12 +168,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/bilbop-brand-feedback.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/bilbop-brand-feedback.json"
     },
     {
       "service_id": "bilbop-sol-mint-info",
-      "checked_at": "2026-12-18T18:51:20Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -182,7 +182,7 @@
       },
       "reachable": false,
       "http_status": null,
-      "latency_ms": 44,
+      "latency_ms": 54,
       "error": "URLError: [Errno -2] Name or service not known",
       "x402_challenge": false,
       "x402_version": null,
@@ -200,12 +200,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/bilbop-sol-mint-info.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/bilbop-sol-mint-info.json"
     },
     {
       "service_id": "bilbop-sol-token-brief",
-      "checked_at": "2026-12-18T18:51:20Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -214,7 +214,7 @@
       },
       "reachable": false,
       "http_status": null,
-      "latency_ms": 121,
+      "latency_ms": 55,
       "error": "URLError: [Errno -2] Name or service not known",
       "x402_challenge": false,
       "x402_version": null,
@@ -232,12 +232,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/bilbop-sol-token-brief.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/bilbop-sol-token-brief.json"
     },
     {
       "service_id": "bilbop-summarize",
-      "checked_at": "2026-12-18T18:51:20Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -246,7 +246,7 @@
       },
       "reachable": false,
       "http_status": null,
-      "latency_ms": 74,
+      "latency_ms": 62,
       "error": "URLError: [Errno -2] Name or service not known",
       "x402_challenge": false,
       "x402_version": null,
@@ -264,12 +264,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/bilbop-summarize.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/bilbop-summarize.json"
     },
     {
       "service_id": "bilbop-tts",
-      "checked_at": "2026-12-18T18:51:20Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -278,7 +278,7 @@
       },
       "reachable": false,
       "http_status": null,
-      "latency_ms": 23,
+      "latency_ms": 9,
       "error": "URLError: [Errno -2] Name or service not known",
       "x402_challenge": false,
       "x402_version": null,
@@ -296,12 +296,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/bilbop-tts.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/bilbop-tts.json"
     },
     {
       "service_id": "bitrefill-gift-card-search",
-      "checked_at": "2026-12-18T18:51:19Z",
+      "checked_at": "2026-12-19T18:21:58Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -310,7 +310,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 670,
+      "latency_ms": 532,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -385,12 +385,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/bitrefill-gift-card-search.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/bitrefill-gift-card-search.json"
     },
     {
       "service_id": "brasil-dados-cambio",
-      "checked_at": "2026-12-18T18:51:20Z",
+      "checked_at": "2026-12-19T18:21:58Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -399,7 +399,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 100,
+      "latency_ms": 167,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -434,12 +434,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/brasil-dados-cambio.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/brasil-dados-cambio.json"
     },
     {
       "service_id": "coingecko-onchain-pool-search",
-      "checked_at": "2026-12-18T18:51:19Z",
+      "checked_at": "2026-12-19T18:21:58Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -448,7 +448,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 102,
+      "latency_ms": 167,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -491,12 +491,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/coingecko-onchain-pool-search.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/coingecko-onchain-pool-search.json"
     },
     {
       "service_id": "exa-search",
-      "checked_at": "2026-12-18T18:51:19Z",
+      "checked_at": "2026-12-19T18:21:57Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -505,7 +505,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 82,
+      "latency_ms": 207,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -580,12 +580,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/exa-search.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/exa-search.json"
     },
     {
       "service_id": "glassnode-mvrv",
-      "checked_at": "2026-12-18T18:51:20Z",
+      "checked_at": "2026-12-19T18:21:58Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -594,7 +594,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 502,
+      "latency_ms": 460,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -621,12 +621,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/glassnode-mvrv.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/glassnode-mvrv.json"
     },
     {
       "service_id": "greyridge-is-contract",
-      "checked_at": "2026-12-18T18:51:21Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -635,7 +635,7 @@
       },
       "reachable": true,
       "http_status": 403,
-      "latency_ms": 123,
+      "latency_ms": 140,
       "error": null,
       "x402_challenge": false,
       "x402_version": null,
@@ -653,12 +653,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/greyridge-is-contract.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/greyridge-is-contract.json"
     },
     {
       "service_id": "greyridge-token-report",
-      "checked_at": "2026-12-18T18:51:21Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -667,7 +667,7 @@
       },
       "reachable": true,
       "http_status": 403,
-      "latency_ms": 74,
+      "latency_ms": 83,
       "error": null,
       "x402_challenge": false,
       "x402_version": null,
@@ -685,12 +685,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/greyridge-token-report.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/greyridge-token-report.json"
     },
     {
       "service_id": "greyridge-total-supply",
-      "checked_at": "2026-12-18T18:51:21Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -699,7 +699,7 @@
       },
       "reachable": true,
       "http_status": 403,
-      "latency_ms": 62,
+      "latency_ms": 129,
       "error": null,
       "x402_challenge": false,
       "x402_version": null,
@@ -717,12 +717,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/greyridge-total-supply.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/greyridge-total-supply.json"
     },
     {
       "service_id": "hyperextend-btc-candles",
-      "checked_at": "2026-12-18T18:51:20Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -731,7 +731,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 420,
+      "latency_ms": 427,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -774,12 +774,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/hyperextend-btc-candles.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/hyperextend-btc-candles.json"
     },
     {
       "service_id": "hypernatt-liq-radar",
-      "checked_at": "2026-12-18T18:51:20Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -788,7 +788,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 494,
+      "latency_ms": 427,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -823,12 +823,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/hypernatt-liq-radar.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/hypernatt-liq-radar.json"
     },
     {
       "service_id": "kronos-btc-liquidations",
-      "checked_at": "2026-12-18T18:51:20Z",
+      "checked_at": "2026-12-19T18:21:58Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -837,7 +837,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 340,
+      "latency_ms": 320,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -864,12 +864,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/kronos-btc-liquidations.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/kronos-btc-liquidations.json"
     },
     {
       "service_id": "massive-ticker-news",
-      "checked_at": "2026-12-18T18:51:20Z",
+      "checked_at": "2026-12-19T18:21:58Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -878,7 +878,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 209,
+      "latency_ms": 181,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -905,12 +905,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/massive-ticker-news.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/massive-ticker-news.json"
     },
     {
       "service_id": "minifetch-url-check",
-      "checked_at": "2026-12-18T18:51:19Z",
+      "checked_at": "2026-12-19T18:21:58Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -919,7 +919,7 @@
       },
       "reachable": true,
       "http_status": 502,
-      "latency_ms": 34,
+      "latency_ms": 189,
       "error": null,
       "x402_challenge": false,
       "x402_version": null,
@@ -937,12 +937,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/minifetch-url-check.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/minifetch-url-check.json"
     },
     {
       "service_id": "oblique-paid-time",
-      "checked_at": "2026-12-18T18:51:19Z",
+      "checked_at": "2026-12-19T18:21:58Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -951,7 +951,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 479,
+      "latency_ms": 289,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -986,12 +986,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/oblique-paid-time.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/oblique-paid-time.json"
     },
     {
       "service_id": "onesource-erc20-balance",
-      "checked_at": "2026-12-18T18:51:19Z",
+      "checked_at": "2026-12-19T18:21:57Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -1000,7 +1000,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 415,
+      "latency_ms": 277,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -1035,12 +1035,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/onesource-erc20-balance.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/onesource-erc20-balance.json"
     },
     {
       "service_id": "otto-crypto-news",
-      "checked_at": "2026-12-18T18:51:19Z",
+      "checked_at": "2026-12-19T18:21:58Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -1049,7 +1049,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 409,
+      "latency_ms": 475,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -1092,12 +1092,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/otto-crypto-news.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/otto-crypto-news.json"
     },
     {
       "service_id": "plainchain-address",
-      "checked_at": "2026-12-18T18:51:21Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -1106,7 +1106,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 442,
+      "latency_ms": 299,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -1133,12 +1133,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/plainchain-address.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/plainchain-address.json"
     },
     {
       "service_id": "plainchain-balances",
-      "checked_at": "2026-12-18T18:51:21Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -1147,7 +1147,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 431,
+      "latency_ms": 326,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -1174,12 +1174,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/plainchain-balances.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/plainchain-balances.json"
     },
     {
       "service_id": "plainchain-gas",
-      "checked_at": "2026-12-18T18:51:21Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -1188,7 +1188,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 481,
+      "latency_ms": 370,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -1215,12 +1215,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/plainchain-gas.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/plainchain-gas.json"
     },
     {
       "service_id": "plainchain-x402-receipt",
-      "checked_at": "2026-12-18T18:51:21Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -1229,7 +1229,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 396,
+      "latency_ms": 299,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -1256,12 +1256,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/plainchain-x402-receipt.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/plainchain-x402-receipt.json"
     },
     {
       "service_id": "quartermaster-base-gas",
-      "checked_at": "2026-12-18T18:51:21Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -1270,7 +1270,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 728,
+      "latency_ms": 678,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -1305,12 +1305,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/quartermaster-base-gas.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/quartermaster-base-gas.json"
     },
     {
       "service_id": "rubric-hedera-exchange-rate",
-      "checked_at": "2026-12-18T18:51:20Z",
+      "checked_at": "2026-12-19T18:21:58Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -1319,7 +1319,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 211,
+      "latency_ms": 156,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -1362,12 +1362,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/rubric-hedera-exchange-rate.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/rubric-hedera-exchange-rate.json"
     },
     {
       "service_id": "stride20k-wiki-summary",
-      "checked_at": "2026-12-18T18:51:29Z",
+      "checked_at": "2026-12-19T18:22:08Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -1376,7 +1376,7 @@
       },
       "reachable": false,
       "http_status": null,
-      "latency_ms": 10014,
+      "latency_ms": 10025,
       "error": "URLError: [Errno -3] Temporary failure in name resolution",
       "x402_challenge": false,
       "x402_version": null,
@@ -1394,12 +1394,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/stride20k-wiki-summary.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/stride20k-wiki-summary.json"
     },
     {
       "service_id": "tavily-search",
-      "checked_at": "2026-12-18T18:51:20Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -1408,7 +1408,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 1240,
+      "latency_ms": 1177,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -1422,15 +1422,7 @@
           "asset": "USDC",
           "amount_atomic": "10000",
           "amount_usd": "0.01",
-          "pay_to": "0xdc6ad9fd6b5a98da63cee3d32bc7048ced737687"
-        },
-        {
-          "scheme": "exact",
-          "network": "aws:base",
-          "asset": "iso4217:USD",
-          "amount_atomic": null,
-          "amount_usd": null,
-          "pay_to": "urn:x402:agentic-commerce:see-quote"
+          "pay_to": "0xb7a07930ba479f5d4c34be6ded2ad63b6cc366c7"
         }
       ],
       "paid": false,
@@ -1443,12 +1435,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/tavily-search.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/tavily-search.json"
     },
     {
       "service_id": "x402-data-api-gate-swap",
-      "checked_at": "2026-12-18T18:51:21Z",
+      "checked_at": "2026-12-19T18:21:59Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -1457,7 +1449,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 491,
+      "latency_ms": 461,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -1500,12 +1492,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/x402-data-api-gate-swap.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/x402-data-api-gate-swap.json"
     },
     {
       "service_id": "x402atlas-ssl-check",
-      "checked_at": "2026-12-18T18:51:20Z",
+      "checked_at": "2026-12-19T18:21:58Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -1514,7 +1506,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 255,
+      "latency_ms": 186,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -1565,12 +1557,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/x402atlas-ssl-check.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/x402atlas-ssl-check.json"
     },
     {
       "service_id": "x402atlas-web-search",
-      "checked_at": "2026-12-18T18:51:19Z",
+      "checked_at": "2026-12-19T18:21:57Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -1579,7 +1571,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 241,
+      "latency_ms": 182,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -1630,12 +1622,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/x402atlas-web-search.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/x402atlas-web-search.json"
     },
     {
       "service_id": "x402scan-merchants",
-      "checked_at": "2026-12-18T18:51:20Z",
+      "checked_at": "2026-12-19T18:21:58Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -1644,7 +1636,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 196,
+      "latency_ms": 186,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -1671,12 +1663,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/x402scan-merchants.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/x402scan-merchants.json"
     },
     {
       "service_id": "x402tap-weather",
-      "checked_at": "2026-12-18T18:51:19Z",
+      "checked_at": "2026-12-19T18:21:58Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -1685,7 +1677,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 141,
+      "latency_ms": 230,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -1736,12 +1728,12 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/x402tap-weather.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/x402tap-weather.json"
     },
     {
       "service_id": "you-search",
-      "checked_at": "2026-12-18T18:51:19Z",
+      "checked_at": "2026-12-19T18:21:58Z",
       "mode": "dry-run",
       "checker_version": "0.2.0",
       "request": {
@@ -1750,7 +1742,7 @@
       },
       "reachable": true,
       "http_status": 402,
-      "latency_ms": 138,
+      "latency_ms": 220,
       "error": null,
       "x402_challenge": true,
       "x402_version": 2,
@@ -1785,8 +1777,8 @@
       "quality": null,
       "delivery_flag": null,
       "delivery_reason": null,
-      "run_id": "20261218T185119Z",
-      "raw_log": "results/raw/20261218T185119Z/you-search.json"
+      "run_id": "20261219T182157Z",
+      "raw_log": "results/raw/20261219T182157Z/you-search.json"
     }
   ]
 }
