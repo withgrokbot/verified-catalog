@@ -1,0 +1,25 @@
+{
+  "service_id": "greyridge-total-supply",
+  "note": "Raw check log. Third-party response text is untrusted data; emails are redacted and the body is truncated.",
+  "request": {
+    "method": "GET",
+    "url": "https://api.greyridgesignals.ai/chain/total-supply?token=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "json_body": null,
+    "payment_header_sent": false
+  },
+  "response": {
+    "status": 403,
+    "latency_ms": 107,
+    "headers": {
+      "content-type": "text/html; charset=UTF-8",
+      "server": "cloudflare",
+      "date": "Sun, 20 Dec 2026 18:19:42 GMT",
+      "content-length": "5406"
+    },
+    "body_bytes": 5406,
+    "body_sha256": "599942753b5fb322a7a07baf867170a03a9634fb4cc73e8cc3d335f09df124a7",
+    "body_excerpt": "<!DOCTYPE html><html lang=\"en-US\"><head><title>Just a moment...</title><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\"><meta http-equiv=\"X-UA-Compatible\" content=\"IE=Edge\"><meta name=\"robots\" content=\"noindex,nofollow\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"content-security-policy\" content=\"default-src &#39;none&#39;; script-src &#39;nonce-cLSGrskjZTxcX47eQy9fLP&#39; &#39;unsafe-eval&#39; https://challenges.cloudflare.com; script-src-attr &#39;none&#39;; style-src &#39;unsafe-inline&#39;; img-src &#39;self&#39; https://challenges.cloudflare.com; connect-src &#39;self&#39; https://challenges.cloudflare.com; frame-src &#39;self&#39; https://challenges.cloudflare.com blob:; child-src &#39;self&#39; https://challenges.cloudflare.com blob:; worker-src blob:; form-action http: https:; base-uri &#39;self&#39;\"><style>*{box-sizing:border-box;margin:0;padding:0}html{line-height:1.15;-webkit-text-size-adjust:100%;color:#313131;font-family:system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,\"Helvetica Neue\",Arial,\"Noto Sans\",sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\",\"Segoe UI Symbol\",\"Noto Color Emoji\"}body{display:flex;flex-direction:column;height:100vh;min-height:100vh}.main-content{margin:8rem auto;padding-left:1.5rem;max-width:60rem}@media (width <= 720px){.main-content{margin-top:4rem}}#challenge-error-text{background-image:url(\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgZmlsbD0ibm9uZSI+PHBhdGggZmlsbD0iI0IyMEYwMyIgZD0iTTE2IDNhMTMgMTMgMCAxIDAgMTMgMTNBMTMuMDE1IDEzLjAxNSAwIDAgMCAxNiAzbTAgMjRhMTEgMTEgMCAxIDEgMTEtMTEgMTEuMDEgMTEuMDEgMCAwIDEtMTEgMTEiLz48cGF0aCBmaWxsPSIjQjIwRjAzIiBkPSJNMTcuMDM4IDE4LjYxNUgxNC44N0wxNC41NjMgOS41aDIuNzgzem0tMS4wODQgMS40MjdxLjY2IDAgMS4wNTcuMzg4LjQwNy4zODkuNDA3Ljk5NCAwIC41OTYtLjQwNy45ODQtLjM5Ny4zOS0xLjA1Ny4zODktLjY1IDAtMS4wNTYtLjM4OS0uMzk4LS4zODktLjM5OC0uOTg0IDAtLjU5Ny4zOTgtLjk4NS40MDYtLjM5NyAxLjA1Ni0uMzk3Ii8+PC9zdmc+\");background-repeat:no-repeat;background-size:contain;padding-left:34px}</style><meta http-equiv=\"refresh\" content=\"360\"></head><body><div class=\"main-wrapper\" role=\"main\"><div class=\"main-content\"><noscript><div class=\"h2\"><span id=\"challenge-error-text\">Enable JavaScript and cookies to continue</span></div></noscript></div></div><script nonce=\"cLSGrskjZTxcX47eQy9fLP\">(function(){window._cf_chl_opt = {cFPWv: 'g',cH: 'CkC3e-rJQb_uUeEjycPHz2LFOmc4ihRmyRDOHbtzVKKrQiPolj8IQ9sJbrI5Y9gr0q1sjvDaImDzLZ3mJIsl1XTek7ic60vaBVlDqzwRZzMiYNNGL5bEoB6bwonHylO9qA',cITimeS: '1797790782',cN: 'cLSGrskjZTxcX47eQy9fLP',cRay: 'a6d0a827299a2978',cTplC:0,cTplO:0,cTplV:5,cType: 'managed',cUPMDTk:\"/chain/total-supply?token=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913\\u0026__cf_chl_tk=CvOyZF6N6_qQeg67WjC3hdQfREjwgOG_y-QFGPsaRDTgD1zdJRilexXoyhgKjvVzwpXkCeQ84zNOw-99SW2tgoJg5ANunL3RosjsIky3eXvAih5T3zhyvo1hyeEYemD4fLB-vJoutXDP3Yxg6Al5_7RecUxr2ByoSKDLqcnaSTuX_ZzioFg\",cvId: '3',cZone: 'api.greyridgesignals.ai',fa:\"/chain/total-supply?token=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913\\u0026__cf_chl_f_tk=CvOyZF6N6_qQeg67WjC3hdQfREjwgOG_y-QFGPsaRDTgD1zdJRilexXoyhgKjvVzwpXkCeQ84zNOw-99SW2tgoJg5ANunL3RosjsIky3eXvAih5T3zhyvo1hyeEYemD4fLB-vJoutXDP3Yxg6Al5_7RecUxr2ByoSKDLqcnaSTuX_ZzioFg\",md: 'ClYMfdSiwsf30v-Qw3N5OB9wFDIZqZllXZmvjvfm7mNIb-toUboAoMcHcpbALRrdLhy_C-AgWhcgV2z9DZrMiUVaWRyogdZiraj1yGoYcdUuuTTuaovOeM_9Qjmj3wgnB42KZsiQislj6yp6DiF0YmgoA9JnK8vO4CNKZOlAZAK0N9dwLeJ9vJ_-LWHgkkR9DnOj5wc4Sp9H6N6SuZpOxgAlJ-6cizWqz4UMgLcxr7WLWassUdgHAEZjvh8viWxm2lNsEOpbgR-nkN0nap-WXqTJZRI7_cZvY4tZU5skTQLUGkj-Oqy1c0eIhZMU6PxpruPUEYO-59sjGjbmLFBEYKezzR4KOmYz1JXUrNR9MLix9uevGrXlONcnUqssSnKQ01-s4m0GuBnjHsY0dwH10GquoiBOuhQA6a_6vN7qxgBrpNlZpyqh2FnCrSEi6ut_UA4OqZ73cAVed_CX7dgz4F95gS1dDIFJJHtfl9IHmRKrPhNS6lzqKmXa3wNe-mTQNfqvjspVZ3BECdrMXT7iCFeHNPtpVjBAWTtPsqpBXQ2-nxsfAlhg_C8yUNx0vU3pjAQJBQKmc4Mun-xUe3Ev4HZ2Ne6n7HosntAjSAGc02VWzN_ITgfvS7A7Sk9fEqyPuUjtMm0L-eZY_q6UTe-6a4jJiqyXCWWoBQ',mdrd: 'CjT9vF9nRRgEZw3tIIoLg2azX8Ti4nN7NmacpqDB3pH-KIK_xDOr0T_A12DuOy2Bemvvh_Gdx9dX8L24JkFa2X5gLbvldwWqoXXYgBznxfR2-2oapiMLNnAYGMses4Xli1mcY"
+  },
+  "run_id": "20261220T181941Z",
+  "checked_at": "2026-12-20T18:19:42Z"
+}

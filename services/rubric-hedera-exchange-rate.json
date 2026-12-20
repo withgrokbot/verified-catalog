@@ -32,11 +32,11 @@
   "quality_test": null,
   "paid_receipts": 9,
   "latest": {
-    "checked_at": "2026-12-19T18:21:58Z",
+    "checked_at": "2026-12-20T18:19:41Z",
     "mode": "dry-run",
     "reachable": true,
     "http_status": 402,
-    "latency_ms": 156,
+    "latency_ms": 59,
     "x402_challenge": true,
     "x402_version": 2,
     "advertised_price_usd": "0.001",
@@ -48,17 +48,17 @@
     "payment_refused_reason": null,
     "error": null,
     "quality": null,
-    "raw_log": "results/raw/20261219T182157Z/rubric-hedera-exchange-rate.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261219T182157Z/rubric-hedera-exchange-rate.json"
+    "raw_log": "results/raw/20261220T181941Z/rubric-hedera-exchange-rate.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261220T181941Z/rubric-hedera-exchange-rate.json"
   },
   "history_summary": {
-    "checks": 82,
-    "reachable": 82,
-    "x402_challenge_ok": 82,
+    "checks": 83,
+    "reachable": 83,
+    "x402_challenge_ok": 83,
     "paid_checks": 9,
     "first_checked": "2026-10-06T17:58:54Z",
-    "last_checked": "2026-12-19T18:21:58Z",
-    "days_observed": 72,
+    "last_checked": "2026-12-20T18:19:41Z",
+    "days_observed": 73,
     "first_seen": "2026-10-06T17:58:54Z"
   }
 }
