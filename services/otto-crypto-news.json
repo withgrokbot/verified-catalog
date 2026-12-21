@@ -36,11 +36,11 @@
   },
   "paid_receipts": 12,
   "latest": {
-    "checked_at": "2026-12-20T18:19:41Z",
+    "checked_at": "2026-12-21T22:02:42Z",
     "mode": "dry-run",
     "reachable": true,
     "http_status": 402,
-    "latency_ms": 309,
+    "latency_ms": 333,
     "x402_challenge": true,
     "x402_version": 2,
     "advertised_price_usd": "0.001",
@@ -52,17 +52,17 @@
     "payment_refused_reason": null,
     "error": null,
     "quality": null,
-    "raw_log": "results/raw/20261220T181941Z/otto-crypto-news.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261220T181941Z/otto-crypto-news.json"
+    "raw_log": "results/raw/20261221T220242Z/otto-crypto-news.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261221T220242Z/otto-crypto-news.json"
   },
   "history_summary": {
-    "checks": 95,
-    "reachable": 95,
-    "x402_challenge_ok": 95,
+    "checks": 96,
+    "reachable": 96,
+    "x402_challenge_ok": 96,
     "paid_checks": 12,
     "first_checked": "2026-09-30T01:01:50Z",
-    "last_checked": "2026-12-20T18:19:41Z",
-    "days_observed": 79,
+    "last_checked": "2026-12-21T22:02:42Z",
+    "days_observed": 80,
     "first_seen": "2026-09-30T01:01:50Z"
   }
 }
