@@ -51,6 +51,7 @@ import { RECEIPTS, RECEIPTS_META } from "./receipts-data.js";
 import { landingHtml } from "./landing.js";
 import { homeHtml, HOME_JS, HOME_SCRIPT_PATH, HOME_CSP } from "./home.js"; // 0.58.0: the human landing page (browsers on 402xagent.com/ only)
 import { statusHtml } from "./status.js";
+import { selfServeOn, prepaidSpot, debitCredits, selfServeOffer, handleKeysSignup, handleKeysVerify, handleTopup, handleCredits, handleBatch, KEYS_PATH, KEYS_VERIFY_PATH, TOPUP_PATH, CREDITS_PATH, BATCH_PATH } from "./selfserve.js";
 import { resolveHosted, hostedAccess, recordHosted, integratorMe, HOSTED_FREE_TOTAL, HOSTED_VOLUME_AFTER, HOSTED_STANDARD_ATOMIC, HOSTED_VOLUME_ATOMIC } from "./hosted.js";
 import { expiryOpts, applyExpiry } from "./expiry.js";
 import { handleBazaar, bazaarStep, BAZAAR_REF } from "./bazaar.js";
@@ -1759,7 +1760,7 @@ export function normReceipt(r) {
 // 0.24.0: receipts from OUTSIDE free checks and dry runs show verdict + reason only; the 402 terms (network, asset,
 // amount, pay_to), the approved payment and the cached probe are what the paid check sells. Paid (paid, router-prepaid)
 // and our own exempt/self-checked receipts stay full. Rows stored before 0.24.0 carry no tier: full only when self.
-const FULL_TIERS = new Set(["paid", "router-pack", "router-prepaid", "exempt", "hosted"]); // 0.59.5: router-pack (a paid router settlement) is a paid receipt too
+const FULL_TIERS = new Set(["paid", "router-pack", "router-prepaid", "exempt", "hosted", "prepaid"]); // 0.59.5: router-pack (a paid router settlement) is a paid receipt too
 // 0.27.0: did the wallet move since the previous receipt for this URL? One indexed read (url, created_at DESC).
 // true = the last receipt's 402 offered other wallet(s) on this network; false = same wallet; null = nothing to compare.
 // A flag only: the verdict is unchanged. Never breaks an answer.
@@ -2218,6 +2219,7 @@ async function handleEndpointSpotCheck(req, env, ctx, url, probeOpts = {}) {
     if (q.errors[0].missing && !(q.ctx.unknown || []).length && !paying) {
       const help = spotBadRequest(API_ORIGIN, q.errors[0].field, q.errors[0].problem, fix);
       const body = { ...spotPaymentRequired(spotDynCfg(c, null), resourceUrl, "Missing url. Add ?url=<x402 endpoint> (or POST JSON {\"url\": ...}) to run a check.", 0, ""), hint: help.error, field: help.field, example: help.example, discovery: true };
+      if (selfServeOn(env)) Object.assign(body, selfServeOffer());
       body.pricing = "flat $0.02 USDC per check (any target price)";
       spotPoint(402, "spot-discovery");
       return json402c(body, 402, { "payment-required": b64encode(body) });
@@ -2346,6 +2348,7 @@ async function handleEndpointSpotCheck(req, env, ctx, url, probeOpts = {}) {
   const deny = (error, used, kind = "payment-required", payer = "", capHit = false) => {
     const body = spotPaymentRequired(cd, resourceUrl, error, used, q.url || "");
     if (capHit) Object.assign(body, spotCapHitOffer(cd));
+    if (selfServeOn(env)) Object.assign(body, selfServeOffer(), prepaid ? { prepaid: { key_id: prepaid.key_id, credits_remaining: 0 } } : {});
     body.pricing = typeof isRouter !== "undefined" && isRouter
       ? `router tier: $${rcfg.perCheckAtomic / 1e6} per check, billed per pack of checks in one settlement`
       : "flat $0.02 USDC per check (any target price)";
@@ -2377,7 +2380,10 @@ async function handleEndpointSpotCheck(req, env, ctx, url, probeOpts = {}) {
 
   if (q.mode === "dry-run") return spotDryRun(req, env, url, q, qLike, exp, listing, probeOpts, { cid, ua, referer, c });
   // 0.41.0 hosted mode: only when the request carries an integrator key (otherwise null and nothing below changes)
-  const hosted = await resolveHosted(env, req, { takeFree, salt: env.CLIENT_SALT });
+  // Phase 1 self-serve: a prepaid API key (SELF_SERVE = "1" only). null when the key is not a self-serve key.
+  const prepaid = await prepaidSpot(env, req);
+  if (prepaid && prepaid.response) return prepaid.response;
+  const hosted = prepaid ? null : await resolveHosted(env, req, { takeFree, salt: env.CLIENT_SALT });
   if (hosted && hosted.response) return json(hosted.response.body, hosted.response.status, { ...(hosted.response.headers || {}), "cache-control": "no-store" });
   const hostedOk = hosted && hosted.ok ? hosted : null;
 
@@ -2418,7 +2424,11 @@ async function handleEndpointSpotCheck(req, env, ctx, url, probeOpts = {}) {
     if (!partner.free) partner = null;
   }
   if (hosted && hosted.fallback) extraHeaders["x-402xagent-hosted"] = "fallback: " + hosted.reason;
-  if (hostedOk) {
+  let prepaidLeft = null;
+  if (prepaid) prepaidLeft = await debitCredits(env, prepaid.key_id, 1, "spot");
+  if (prepaid && prepaidLeft !== null) {
+    access = { tier: "prepaid", key_id: prepaid.key_id, credits_debited: 1, credits_remaining: prepaidLeft, price_per_check_usd: 0.01 };
+  } else if (hostedOk) {
     access = hostedAccess(hostedOk);
   } else if (isExempt(qLike, env)) {
     access = { tier: "exempt", note: "our own self-test client: not metered for free quota (SSRF rules still apply)" };
@@ -4585,6 +4595,12 @@ const routeInnerHolder = {
     if (path === "/v1/products/endpoint-spot-check/docs" && (req.method === "GET" || req.method === "HEAD")) return new Response(JSON.stringify(spotDocs(API_ORIGIN), null, 2), { headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "public, max-age=300" } });
     if (path === "/v1/admin/funnel" && req.method === "GET") return handleFunnelAdmin(req, env);
     if (path === "/v1/products/endpoint-spot-check" && ["GET", "HEAD", "POST"].includes(req.method)) return handleEndpointSpotCheck(req, env, ctx, url);
+    // Phase 1 self-serve keys, prepaid credits and cached batch checks (404 unless SELF_SERVE = "1"; needs migration 0037)
+    if (selfServeOn(env) && path === KEYS_PATH) return handleKeysSignup(req, env, url);
+    if (selfServeOn(env) && path === KEYS_VERIFY_PATH) return handleKeysVerify(req, env, url);
+    if (selfServeOn(env) && path === TOPUP_PATH) return handleTopup(req, env, url);
+    if (selfServeOn(env) && path === CREDITS_PATH && (req.method === "GET" || req.method === "HEAD")) return handleCredits(req, env);
+    if (selfServeOn(env) && path === BATCH_PATH) return handleBatch(req, env);
     if (path === PS_ROUTE_PATH && ["GET", "HEAD", "POST"].includes(req.method)) return handlePaymentStatus(req, env, ctx, url);
     if (renderOn(env) && path === "/v1/render/docs" && (req.method === "GET" || req.method === "HEAD")) return new Response(JSON.stringify(renderDocs(renderCfg(env), env), null, 2), { headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "public, max-age=300" } });
     if (renderOn(env) && path === BILLING_CHECKOUT_PATH) return handleCheckout(req, env); // 404 unless BILLING=1 + Stripe secrets
