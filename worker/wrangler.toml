@@ -186,6 +186,9 @@ SCORE_ORIGIN_FROM = "2026-11-17T19:34:29Z"  # deploy time; earlier unstamped cro
 # Reads Base USDC Transfer logs to checked payTo addresses via SETTLE_RPC_URL (optional secret), else RPC3_BASE_URL,
 # else the keyless Allnodes publicnode default (RPC2_BASE_URL). Counts only: never a sender wallet, tx hash, block or log index.
 SETTLE_MATCH = "1"  # 0.78.0 on 2026-11-24 (owner-approved; migration 0035 applied remotely); record-only, nothing served
+# Phase 1 self-serve (src/selfserve.js, migration 0037): POST /v1/keys, /v1/keys/verify, /v1/credits, /v1/credits/topup,
+# /v1/checks/batch, plus a "self_serve" hint on the spot-check 402. Unset = all of these 404 and the 402 is unchanged.
+SELF_SERVE = "1"  # on 2026-12-23 (owner-approved; migration 0037 applied remotely)
 # SETTLE_WINDOW_H = "6"            # hours after checked_at a transfer can count (1..24)
 # SETTLE_NEAR_BPS = "500"          # near tolerance: |value - quote| <= max(1 unit, 5%); never merged into exact
 # SETTLE_BLOCKS_PER_RUN = "12000"  # Base ~0.2 s blocks = 6,000 per 20 min; 2x lets the cursor catch up
