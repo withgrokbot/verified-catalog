@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker from "../worker/src/index.js";
-import { QuotaCounter } from "../worker/src/lib.js";
+import { QuotaCounter, probeKeyHash } from "../worker/src/lib.js";
 import { sqliteD1 } from "./helpers/sqlite_d1.mjs";
 
 const PAY_TO = "0x37cfCC8a29e9ff9458902B29E31E42dc7B718674";
@@ -96,7 +96,7 @@ test("POST /v1/keys: email verification, key shown once, stored hashed, token si
   assert.match(j.api_key, /^402x_live_[0-9a-f]{8}_[A-Za-z0-9_-]{43}$/);
   assert.equal(j.credits, 0);
   const row = env.RECEIPTS_DB.raw.prepare("SELECT * FROM selfserve_keys").get();
-  assert.ok(!JSON.stringify(row).includes(j.api_key.split("_")[3]), "raw secret not stored");
+  assert.ok(!JSON.stringify(row).includes(j.api_key.slice("402x_live_".length + 9)), "raw secret not stored");
   assert.ok(!JSON.stringify(row).includes("example.com"), "raw email not stored");
   const again = await post(env, "/v1/keys/verify", { token }, { accept: "application/json" });
   assert.equal(again.status, 400, "token is single-use");
@@ -258,4 +258,55 @@ test("spot-check 402 advertises self-serve key + $1/100 prepaid pack and keeps x
   assert.ok(t.length - base < 200, "offer adds " + (t.length - base) + " bytes");
   const disc = await call(env, SPOT);
   assert.match((await disc.json()).self_serve, /\/v1\/keys/);
+});
+
+test("batch max_age_s: stale stored results are status stale, not charged; fresh ones are charged", async () => {
+  const env = mkEnv();
+  const key = await issueKey(env);
+  await topUp(env, key, "f6");
+  const auth = { authorization: "Bearer " + key };
+  for (let i = 1; i <= 2; i++) assert.equal((await call(env, SPOT + "?url=https://t" + i + ".target.fixture/api", { headers: auth })).status, 200);
+  // age t2's stored receipt by 2 hours (local D1 only)
+  const old = new Date(Date.now() - 7200 * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+  env.RECEIPTS_DB.raw.prepare("UPDATE spot_receipts SET probed_at = ?, created_at = ? WHERE norm_key = ?").run(old, old, await probeKeyHash("https://t2.target.fixture/api", "GET"));
+  const bal0 = credits(env, key);
+  const before = targetFetches;
+  const r = await post(env, "/v1/checks/batch", { urls: ["https://t1.target.fixture/api", "https://t2.target.fixture/api"], max_age_s: 3600 }, auth);
+  assert.equal(r.status, 200, await r.clone().text());
+  const b = await r.json();
+  assert.equal(targetFetches, before, "no live probe");
+  assert.equal(b.results[0].status, "ok"); assert.equal(b.results[0].charged, true);
+  const st = b.results[1];
+  assert.equal(st.status, "stale"); assert.equal(st.charged, false);
+  assert.ok(st.age_s >= 7100 && st.age_s <= 7300, "age_s " + st.age_s);
+  assert.equal(st.live_check, "https://api.402xagent.com/v1/products/endpoint-spot-check?url=" + encodeURIComponent("https://t2.target.fixture/api"));
+  assert.equal(b.access.credits_debited, 1, "stale entry not debited");
+  assert.equal(credits(env, key), bal0 - 1);
+  // all stale: nothing debited, balance untouched
+  const bal1 = credits(env, key);
+  const r2 = await post(env, "/v1/checks/batch", { urls: ["https://t2.target.fixture/api"], max_age_s: 60 }, auth);
+  const b2 = await r2.json();
+  assert.equal(b2.results[0].status, "stale");
+  assert.equal(credits(env, key), bal1, "balance untouched");
+  // without max_age_s the old result is still served and charged (existing behaviour)
+  const r3 = await post(env, "/v1/checks/batch", { urls: ["https://t2.target.fixture/api"] }, auth);
+  const b3 = await r3.json();
+  assert.equal(b3.results[0].status, "ok"); assert.equal(b3.results[0].charged, true);
+  assert.equal(credits(env, key), bal1 - 1);
+  // free-allowance batch: stale entries use no free slot
+  const ip = { "cf-connecting-ip": "192.0.2.99" };
+  const f = await post(env, "/v1/checks/batch", { urls: ["https://t1.target.fixture/api", "https://t2.target.fixture/api"], max_age_s: 3600 }, ip);
+  const fb = await f.json();
+  assert.equal(f.status, 200, JSON.stringify(fb));
+  assert.equal(fb.results[1].status, "stale");
+  assert.equal(fb.access.free_used_for_batch, 1);
+});
+
+test("batch max_age_s: invalid values are HTTP 400", async () => {
+  const env = mkEnv();
+  for (const v of [0, -5, "abc", 1.5, "60", true]) {
+    const r = await post(env, "/v1/checks/batch", { urls: ["https://t1.target.fixture/api"], max_age_s: v });
+    assert.equal(r.status, 400, "max_age_s=" + JSON.stringify(v));
+    assert.equal((await r.json()).code, "bad_max_age_s");
+  }
 });

@@ -101,10 +101,7 @@ function signupMail(to, from, link) {
 export async function handleKeysSignup(req, env, url, opts = {}) {
   if (req.method !== "POST") return J({ error: "method not allowed", usage: 'POST {"email": "you@example.com"}' }, 405, { allow: "POST" });
   if (!storeReady(env)) return J({ error: "key signup is not configured on this deployment", code: "signup_not_configured" }, 503);
-  // Local smoke tests only: echoes the verify token. Never set in wrangler.toml or as a deployed secret/var (wrangler dev
-  // rewrites the request host to the custom domain, so the hostname cannot be used to detect local mode).
-  const local = String(env.SELF_SERVE_LOCAL_ECHO || "") === "1";
-  if (!emailOn(env) && !local) return J({ error: "key signup is not configured on this deployment", code: "signup_not_configured" }, 503);
+  if (!emailOn(env)) return J({ error: "key signup is not configured on this deployment", code: "signup_not_configured" }, 503);
   const raw = await readBody(req, 4096);
   if (raw.error) return J({ error: "body too large" }, 413);
   let b = {}; try { b = raw.text ? JSON.parse(raw.text) : {}; } catch (_) { return J({ error: "body must be JSON {\"email\": ...}", code: "bad_json" }, 400); }
@@ -118,14 +115,14 @@ export async function handleKeysSignup(req, env, url, opts = {}) {
   await env.RECEIPTS_DB.prepare("DELETE FROM selfserve_signups WHERE email_hash = ? OR expires_at <= ?").bind(eh, t).run();
   await env.RECEIPTS_DB.prepare("INSERT INTO selfserve_signups (token_hash, email_hash, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(await tokenHash(env, token), eh, t, t + VERIFY_TTL_S).run();
   const link = url.origin + KEYS_VERIFY_PATH + "?token=" + encodeURIComponent(token);
-  if (emailOn(env) && !local) {
+  if (emailOn(env)) {
     try { await env.RENDER_EMAIL.send(signupMail(e.email, String(env.RENDER_EMAIL_FROM), link)); }
     catch (_) {
       await env.RECEIPTS_DB.prepare("DELETE FROM selfserve_signups WHERE email_hash = ?").bind(eh).run();
       return J({ error: "could not send the verification email, try again later", code: "email_send_failed" }, 502);
     }
   }
-  return J(local ? { ...SENT, local_verify_token: token } : SENT, 202);
+  return J(SENT, 202);
 }
 
 /** GET shows a confirm button (mail scanners that prefetch links don't redeem); POST redeems once and issues the key. */
@@ -273,6 +270,12 @@ export async function handleBatch(req, env, opts = {}) {
   if (!urls) return J({ error: 'send {"urls": [1-' + BATCH_MAX + ' endpoint URLs]}', code: "urls_required" }, 400);
   if (urls.length === 0) return J({ error: "urls is empty; send 1-" + BATCH_MAX + " URLs", code: "urls_empty" }, 400);
   if (urls.length > BATCH_MAX) return J({ error: `at most ${BATCH_MAX} URLs per batch (got ${urls.length})`, code: "too_many_urls", max: BATCH_MAX }, 400);
+  // optional max_age_s: stored results older than this are returned as stale and never charged
+  let maxAge = null;
+  if (b.max_age_s !== undefined && b.max_age_s !== null) {
+    if (!(typeof b.max_age_s === "number" && Number.isInteger(b.max_age_s) && b.max_age_s > 0)) return J({ error: "max_age_s must be a positive integer (seconds)", code: "bad_max_age_s", field: "max_age_s" }, 400);
+    maxAge = b.max_age_s;
+  }
   const now = opts.now || new Date();
 
   // auth: prepaid API key, else the free daily allowance (1 free check per URL)
@@ -301,6 +304,11 @@ export async function handleBatch(req, env, opts = {}) {
     let body = {}; try { body = await publicReceipt(env, JSON.parse(row.body)); } catch (_) { body = {}; }
     const probedAt = row.probed_at || (body.probe && body.probe.probed_at) || row.created_at;
     const ageS = Math.max(0, Math.round((now.getTime() - Date.parse(probedAt)) / 1000));
+    if (maxAge !== null && !(Number.isFinite(ageS) && ageS <= maxAge)) {
+      results.push({ url: s, status: "stale", charged: false, age_s: Number.isFinite(ageS) ? ageS : null, max_age_s: maxAge, receipt_id: row.id,
+        live_check: API_ORIGIN + "/v1/products/endpoint-spot-check?url=" + encodeURIComponent(s) });
+      continue;
+    }
     results.push({ url: s, status: "ok", verdict: body.verdict ?? null, reason: body.reason ?? null, reason_code: body.reason_code ?? null,
       quoted_price_usd: body.quoted_price_usd ?? null, pay_to: body.pay_to ?? null, network: body.network ?? null,
       receipt_id: row.id, receipt_url: CANON_ORIGIN + "/v1/receipts/" + row.id, probed_at: probedAt, age_s: Number.isFinite(ageS) ? ageS : null,
