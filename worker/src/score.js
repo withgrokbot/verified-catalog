@@ -179,9 +179,12 @@ function shape(raw, cls, alt = null, listingClaims = null) {
     if (code === "pay_to_mismatch" || code === "network_mismatch") hard.push(code);
     if (code === "price_mismatch") soft.push("price_above_listing");
   } else if (claim && (code === "price_ok" || code === "price_below_listing")) penalty = 0;
+  const lat = raw.latency_ms != null && raw.latency_ms !== "" && Number.isFinite(Number(raw.latency_ms)) && Number(raw.latency_ms) >= 0 ? Number(raw.latency_ms) : null;
+  const priceUsd = raw.price_usd != null && raw.price_usd !== "" && Number.isFinite(Number(raw.price_usd)) && Number(raw.price_usd) >= 0 ? Number(raw.price_usd) : null;
   return {
     id: String(raw.id || ""), at: Date.parse(raw.at), kind: cls.kind, weight: cls.weight,
     avail, challenge, nopay: code === "no_paywall", terms: fieldsOf(raw.terms), sig: termsSig(raw.terms), penalty, hard, soft, code: altListed ? "pay_to_alt_listed" : code, verdict: lc(raw.verdict), alt_listed: altListed,
+    latency_ms: lat, price_usd: priceUsd,
   };
 }
 
@@ -279,6 +282,61 @@ const confRank = { none: 0, low: 1, medium: 2, high: 3 };
  * @param {object} a { url, method?, observations: raw[], delivery?: [{at, flag, payer?, pay_to?}], quality?: {code}|null, now?: Date, cfg? }
  * @returns internal result. `band` here may be "avoid"; use publicAnswer() for anything served.
  */
+const r6 = (x) => Math.round(x * 1e6) / 1e6;
+function percentile(sorted, p) {
+  if (!sorted.length) return null;
+  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1));
+  return Math.round(sorted[idx]);
+}
+
+/** Latency summary from counted stored observations (oldest -> newest). Pure, no live probes. */
+export function computeLatencyStats(list) {
+  const vals = (list || []).map((o) => o && o.latency_ms).filter((v) => typeof v === "number" && Number.isFinite(v) && v >= 0);
+  if (!vals.length) return { samples: 0, p50_ms: null, p95_ms: null, min_ms: null, max_ms: null, latest_ms: null };
+  const sorted = [...vals].sort((a, b) => a - b);
+  return {
+    samples: vals.length,
+    p50_ms: percentile(sorted, 0.5),
+    p95_ms: percentile(sorted, 0.95),
+    min_ms: Math.round(sorted[0]),
+    max_ms: Math.round(sorted[sorted.length - 1]),
+    latest_ms: Math.round(vals[vals.length - 1]),
+  };
+}
+
+/** Price-stability summary from counted stored observations (oldest -> newest). Pure, no live probes. */
+export function computePriceStability(list) {
+  const entries = [];
+  for (const o of list || []) {
+    if (!o) continue;
+    const usd = typeof o.price_usd === "number" && Number.isFinite(o.price_usd) && o.price_usd >= 0 ? r6(o.price_usd) : null;
+    const atomic = o.terms && o.terms.amount != null && o.terms.amount !== "" ? String(o.terms.amount) : null;
+    const key = atomic !== null ? "a:" + atomic : usd !== null ? "u:" + usd : null;
+    if (key === null) continue;
+    entries.push({ key, usd });
+  }
+  if (!entries.length) {
+    return { samples: 0, stable: null, price_changes: 0, distinct_prices: 0, min_usd: null, max_usd: null, latest_usd: null };
+  }
+  let changes = 0;
+  const distinct = new Set();
+  const usds = [];
+  for (let i = 0; i < entries.length; i++) {
+    distinct.add(entries[i].key);
+    if (i > 0 && entries[i].key !== entries[i - 1].key) changes++;
+    if (entries[i].usd !== null) usds.push(entries[i].usd);
+  }
+  return {
+    samples: entries.length,
+    stable: changes === 0,
+    price_changes: changes,
+    distinct_prices: distinct.size,
+    min_usd: usds.length ? Math.min(...usds) : null,
+    max_usd: usds.length ? Math.max(...usds) : null,
+    latest_usd: usds.length ? usds[usds.length - 1] : null,
+  };
+}
+
 export function computeScore({ url, method = "GET", observations = [], delivery = [], quality = null, listing = null, now = new Date(), cfg } = {}) {
   const c = need(cfg);
   const nowMs = now.getTime();
@@ -288,7 +346,7 @@ export function computeScore({ url, method = "GET", observations = [], delivery 
   const opPayTo = (observations || []).some((r) => r && r.terms && r.terms.pay_to && c.operatorPayTo.has(lc(r.terms.pay_to)));
   if (isOperatorHost(host, c) || opPayTo) {
     return { ...base, band: "operator_endpoint", score: null, raw: null, confidence: "none", confidence_score: 0, n_eff: 0, observations: 0, days_observed: 0, first_seen: null, last_checked: null,
-      flags: [], reasons: ["operator_endpoint"], excluded: {}, stale: false, ranked: false, breakdown: null, input_ids: [], crawl_hint: null };
+      flags: [], reasons: ["operator_endpoint"], excluded: {}, stale: false, ranked: false, breakdown: null, input_ids: [], crawl_hint: null, latency: computeLatencyStats([]), price_stability: computePriceStability([]) };
   }
   // 1) classify + shape, drop out-of-window and unusable rows
   const alt = listedPayTos(listing);
@@ -389,6 +447,8 @@ export function computeScore({ url, method = "GET", observations = [], delivery 
     first_seen: sp.first, last_checked: sp.last, flags, reasons: [...new Set(reasons)], excluded, stale, ranked: true,
     breakdown: Object.keys(breakdown).length ? breakdown : null, input_ids: list.map((o) => o.id).filter(Boolean).sort(), crawl_hint: band === "unknown" ? crawlHint : null,
     pay_to_alt_listed: list.filter((o) => o.alt_listed).length,
+    latency: computeLatencyStats(list),
+    price_stability: computePriceStability(list),
   };
 }
 
@@ -421,7 +481,9 @@ export function publicAnswer(result, { now = new Date() } = {}) {
     url: r.url, method: r.method, band,
     meaning: BAND_MEANING[band],
     confidence: r.confidence,
-    basis: { observations: r.observations, days_observed: r.days_observed, first_seen: r.first_seen, last_checked: r.last_checked },
+    basis: { observations: r.observations, days_observed: r.days_observed, window_days: SCORE_WINDOW_DAYS, first_seen: r.first_seen, last_checked: r.last_checked },
+    latency: r.latency || computeLatencyStats([]),
+    price_stability: r.price_stability || computePriceStability([]),
     reasons: band === "unknown" && r.band !== "unknown" ? [...new Set(["low_data", ...r.reasons])] : r.reasons.slice(),
     flags: r.flags.map((f) => ({ code: f.code, severity: f.severity, confirmed: !!f.confirmed })),
     stale: !!r.stale,

@@ -49,7 +49,9 @@ const RECEIPT_SQL = `SELECT id, created_at AS at, verdict, check_type, ref,
   COALESCE(json_extract(body, '$.approved_payment.amount_atomic'), json_extract(body, '$.live_402.accepts[0].amount_atomic')) AS amount,
   CASE WHEN COALESCE(json_extract(body, '$.reason_code'), reason) = 'pay_to_mismatch' THEN json_extract(body, '$.live_402.accepts') END AS accepts,
   json_extract(body, '$.expected.network') AS expected_network,
-  CASE WHEN COALESCE(json_extract(body, '$.reason_code'), reason) = 'price_mismatch' THEN json_extract(body, '$.expected.claimed_price_usd') END AS claimed
+  CASE WHEN COALESCE(json_extract(body, '$.reason_code'), reason) = 'price_mismatch' THEN json_extract(body, '$.expected.claimed_price_usd') END AS claimed,
+  COALESCE(json_extract(body, '$.receipt_v2.latency_ms'), json_extract(body, '$.live_402.latency_ms')) AS latency_ms,
+  COALESCE(json_extract(body, '$.approved_payment.amount_usd'), json_extract(body, '$.live_402.quoted_price_usd'), json_extract(body, '$.quoted_price_usd')) AS price_usd
   FROM spot_receipts WHERE url IN (?, ?) AND created_at >= ? ORDER BY created_at DESC LIMIT 600`;
 
 /** 0.79.0: the 402's accepts entries (pay_to_mismatch rows only), reduced to network + pay_to + asset, at most 8. */
@@ -68,6 +70,8 @@ export function receiptObservation(r) {
     listing_source: r.listing_source, terms: r.pay_to && r.network ? { pay_to: r.pay_to, network: r.network, asset: r.asset, amount: r.amount } : null,
     ...(r.accepts ? { accepts: acceptsOf(r.accepts) } : {}), ...(r.expected_network ? { expected_network: r.expected_network } : {}),
     ...(r.claimed != null ? { claimed: Number(r.claimed) } : {}),
+    ...(r.latency_ms != null && Number.isFinite(Number(r.latency_ms)) ? { latency_ms: Number(r.latency_ms) } : {}),
+    ...(r.price_usd != null && Number.isFinite(Number(r.price_usd)) ? { price_usd: Number(r.price_usd) } : {}),
   };
 }
 /** Weekly crawl row -> one low-weight observation. Only a pay is read as an outcome; a crawl never penalises (no reason code, no terms). */
@@ -256,6 +260,6 @@ export const SAFE_TO_PAY_TOOL = Object.freeze({
   annotations: { title: "Is this endpoint safe to pay?", readOnlyHint: true, idempotentHint: true, openWorldHint: false, destructiveHint: false },
 });
 export const SCORE_OPENAPI_PATHS = Object.freeze({
-  "/v1/score": { get: { operationId: "endpointScore", security: [], summary: "Free signed coarse reliability band for one x402 endpoint (good | caution | unknown | operator_endpoint) from 402xAgent's own checks over 30 days, with confidence, observations, days observed and flags. Advisory only; there is no list route.", parameters: [{ name: "url", in: "query", required: true, schema: { type: "string" } }, { name: "method", in: "query", schema: { type: "string", enum: ["GET", "POST"] } }], responses: { 200: { description: "signed band" }, 400: { description: "bad url or method" }, 429: { description: "rate limited" } } } },
+  "/v1/score": { get: { operationId: "endpointScore", security: [], summary: "Free signed coarse reliability band for one x402 endpoint (good | caution | unknown | operator_endpoint) from 402xAgent's own checks over 30 days, with confidence, observations, days observed, latency stats, price-stability stats and flags. Advisory only; there is no list route.", parameters: [{ name: "url", in: "query", required: true, schema: { type: "string" } }, { name: "method", in: "query", schema: { type: "string", enum: ["GET", "POST"] } }], responses: { 200: { description: "signed band" }, 400: { description: "bad url or method" }, 429: { description: "rate limited" } } } },
   "/score-rules.json": { get: { operationId: "scoreRules", security: [], summary: "The published score formula, weights, bands and flags.", responses: { 200: { description: "rules" } } } },
 });
