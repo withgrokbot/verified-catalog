@@ -11,6 +11,7 @@ import { REASON_CODES } from "./rules.js";
 import { REASON_TEXT } from "./recent.js";
 import { VERIFY_EXAMPLE_ID, VERIFY_NODE_PATH, VERIFY_PATH, VERIFY_STANDALONE_PATH } from "./verify.js";
 import { ANCHOR_DOCS_HTML } from "./anchors.js";
+import { DOCS_SELFSERVE_HTML } from "./selfserve-docs.js";
 
 export const DOCS_ANCHORS_PATH = "/docs/anchors.js";
 export const DOCS_EXAMPLE_RECEIPT = "/v1/receipts/sc-85c8963fb57e7b25"; // a stored, signed live-check receipt (never rotates, unlike crawl ids)
@@ -159,7 +160,7 @@ export function docsIndexHtml(origin, apiOrigin, opts = {}) {
   const titles = { "endpoint-report-verify": "Verify a report", "payment-status-example": "Worked example (402rates-ping, Oct 16)", "expiry-check": "Expiry check (opt-in)", "receipt-signatures": "Receipt signatures" };
   const pointers = `<h2 id="moved">Moved sections</h2><p>The sections of the old single page now live on the product pages. Old links keep working: each one lands here and points on (with JavaScript on, it forwards you).</p>
 ${moved.map((id) => `<section class="dc-moved" id="${id}"><h2>${esc(titles[id] || nameOf(id))}</h2><p>Moved to <a href="${DOCS_ANCHOR_MAP[id]}">${esc(nameOf(id))}: ${esc(DOCS_ANCHOR_MAP[id])}</a></p></section>`).join("\n")}`;
-  const content = `${intro.replace(/^<h1>Docs<\/h1>\n/, "")}${sections["quick-start"] || ""}\n${DOCS_PAYEE_GUARD}\n${cards}\n${pointers}`;
+  const content = `${intro.replace(/^<h1>Docs<\/h1>\n/, "")}${sections["quick-start"] || ""}\n${DOCS_PAYEE_GUARD}\n${opts.selfServe ? DOCS_SELFSERVE_HTML(!!opts.score) + "\n" : ""}${cards}\n${pointers}`;
   return shell(origin, opts, { slug: "", title: "Docs · 402xAgent", desc: "402xAgent docs: getting started, the free Try-it check, the quick start, and a page per product.", h1: "Docs", lead: "Getting started with 402xAgent, then one page per product.", content });
 }
 

@@ -6,6 +6,7 @@
 // shows a price or a payTo. Stats and Latest skips come from the published crawl (receipts-data.js, the data behind
 // /v1/skips) and hide when missing or stale. No inline numbers are hand-edited; no badge; no personal names.
 import { RECEIPTS, RECEIPTS_META } from "./receipts-data.js";
+import { SELFSERVE_HOME_CARD } from "./selfserve-docs.js";
 import { crawlSchedule } from "./skips.js";
 import { TRYIT_CORE, DOCS_TRYIT_PREFILL, DOCS_TRYIT_PLACEHOLDER, DOCS_TRYIT_REF, DOCS_TRYIT_TIMEOUT_MS, DOCS_CSP } from "./tryit.js";
 
@@ -494,6 +495,7 @@ ${installBlock}
 <div class="products">
 ${productCards(o)}
 ${AUDIT_CARD_HTML}
+${o.selfServe ? SELFSERVE_HOME_CARD(!!o.score) : ""}
 </div>
 </div>
 <div class="tab-panel" role="tabpanel" id="panel-skips" aria-labelledby="tab-skips" tabindex="0" hidden>
