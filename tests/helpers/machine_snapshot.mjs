@@ -234,7 +234,24 @@ export function restoreBaseOnlyCopy(body) {
   for (const [n, o] of COPY_BASE_OR_SOLANA) body = body.split(n).join(o);
   return body;
 }
+// 0.81.0: the root JSON guard note (GET / for non-browser clients) gains the x402-spotcheck@1.7.0 sentence. Unless
+// SNAP_KEEP_0810=1, snapshots put the older note back so every older fixture still proves every other byte is unchanged;
+// tests/root_json_081_test.mjs checks the new note itself. The flag-gated root blocks (self_serve, score, payment_networks)
+// are absent in the snapshot env (SELF_SERVE / SCORE_BAND / SOLANA_PAY unset), so nothing else is restored.
+export const ROOT_GUARD_NOTE_BEFORE_0810 = "asks 402xAgent right before your x402 client pays; skip blocks the payment";
+export function restoreRootGuard0810(key, body) {
+  if (process.env.SNAP_KEEP_0810 === "1" || typeof body !== "string") return body;
+  if (!/^GET https:\/\/[^/ ]+\/ \[/.test(key) || !body.includes('"guard"')) return body;
+  try {
+    const j = JSON.parse(body);
+    if (!j || !j.guard || typeof j.guard.note !== "string" || !j.guard.note.startsWith(ROOT_GUARD_NOTE_BEFORE_0810 + ". x402-spotcheck@1.7.0")) return body;
+    j.guard.note = ROOT_GUARD_NOTE_BEFORE_0810;
+    const ind = (/^\{\n( +)"/.exec(body) || [])[1];
+    return JSON.stringify(j, null, ind ? ind.length : undefined) + (body.endsWith("\n") ? "\n" : "");
+  } catch (_) { return body; }
+}
 export function as0589(key, body) {
+  body = restoreRootGuard0810(key, body);
   body = restoreBaseOnlyCopy(body);
   body = strip0710(as0598(key, strip0610(strip0620(key, strip0720(strip0662(body))))));
   if (process.env.SNAP_KEEP_0590 === "1" || typeof body !== "string") return body;

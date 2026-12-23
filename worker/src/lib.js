@@ -52,7 +52,7 @@ import { landingHtml } from "./landing.js";
 import { homeHtml, HOME_JS, HOME_SCRIPT_PATH, HOME_CSP } from "./home.js"; // 0.58.0: the human landing page (browsers on 402xagent.com/ only)
 import { statusHtml } from "./status.js";
 import { SELFSERVE_OPENAPI_PATHS, SELFSERVE_OPENAPI_COMPONENTS, scoreOpenApiPaths, selfServeLlmsLines } from "./selfserve-docs.js"; // docs for the live self-serve routes and /v1/score
-import { selfServeOn, prepaidSpot, debitCredits, selfServeOffer, handleKeysSignup, handleKeysVerify, handleTopup, handleCredits, handleBatch, KEYS_PATH, KEYS_VERIFY_PATH, TOPUP_PATH, CREDITS_PATH, BATCH_PATH } from "./selfserve.js";
+import { selfServeOn, prepaidSpot, debitCredits, selfServeOffer, handleKeysSignup, handleKeysVerify, handleTopup, handleCredits, handleBatch, KEYS_PATH, KEYS_VERIFY_PATH, TOPUP_PATH, CREDITS_PATH, BATCH_PATH, BATCH_MAX } from "./selfserve.js";
 import { resolveHosted, hostedAccess, recordHosted, integratorMe, HOSTED_FREE_TOTAL, HOSTED_VOLUME_AFTER, HOSTED_STANDARD_ATOMIC, HOSTED_VOLUME_ATOMIC } from "./hosted.js";
 import { expiryOpts, applyExpiry } from "./expiry.js";
 import { handleBazaar, bazaarStep, BAZAAR_REF } from "./bazaar.js";
@@ -100,7 +100,7 @@ import { receiptGuard, isVerifiedBot, bulkLimitsOn, skipsPageGuard } from "./rec
 import { inputError, INPUT_ERROR_HEADER, isPlaceholderUrl, placeholderInputError, placeholder400, PLACEHOLDER_MESSAGE, PLACEHOLDER_HEADER, paywallRoute, segmentOf, selfTestOf, funnelRows, writeFunnel, writeNotFound, opsStats, methodNotAllowed, explain400, explain422, normalizePath, OPENAPI_URL, SKILL_URL } from "./ops.js";
 import { solanaCfg, solanaFor, solanaView, svmRequirements, isSvmPayload, checkSvmPayload, svmTxIdentity } from "./solana.js"; // svm (SOLANA_PAY; default off)
 export { landingHtml };
-export const VERSION = "0.80.0";
+export const VERSION = "0.81.0";
 // 0.27.0: one source for the crawl size quoted on discovery surfaces (was a hard-coded "500").
 const COVERED = () => Number((RECEIPTS_META && RECEIPTS_META.endpoints_covered) || 0).toLocaleString("en-US");
 // 0.72.0: the price is derived from the paid 402 amount (SPOT_DEFAULT_PRICE_ATOMIC), not typed.
@@ -3097,6 +3097,45 @@ export function pricingDoc(c) {
   };
 }
 
+// 0.81.0: machine-readable root JSON (GET / for non-browser clients) advertises the live Phase 1+2 routes.
+// Each block follows the same switch that serves the route, so a flag that is off never advertises a 404 route.
+export function rootExtras(env = {}) {
+  const out = {};
+  if (selfServeOn(env)) {
+    out.self_serve = {
+      api_keys: {
+        signup: "POST " + API_ORIGIN + KEYS_PATH + ' {"email": "<your email>"} (free; emails a one-time link)',
+        verify: "GET|POST " + API_ORIGIN + KEYS_VERIFY_PATH + " (confirm the emailed token; the key is shown once)",
+        send_key_as: ["Authorization: Bearer <key>", "x-402xagent-key: <key>"],
+      },
+      prepaid_credits: {
+        topup: "GET|POST " + API_ORIGIN + TOPUP_PATH + " (API key required; $1.00 USDC via x402 = 100 checks, $0.01/check)",
+        balance: "GET " + API_ORIGIN + CREDITS_PATH + " (API key required; free)",
+      },
+      batch_checks: "POST " + API_ORIGIN + BATCH_PATH + ' {"urls": [1-' + BATCH_MAX + ' URLs], "max_age_s"?: <positive integer>} (stored receipts only, no live probes; optional max_age_s marks older results status "stale", charged false)',
+    };
+  }
+  if (scoreServeOn(env)) {
+    out.score = "GET " + API_ORIGIN + "/v1/score?url=<endpoint> (free; signed reliability band with confidence, latency and price-stability stats)";
+  }
+  const svm = solanaCfg(env);
+  if (svm) {
+    out.payment_networks = {
+      default: "Base (eip155:8453), USDC",
+      also_accepts: [{ network: svm.network, label: svm.label, asset: "USDC", pay_to: svm.payTo, routes: [...svm.routes] }],
+    };
+  }
+  return out;
+}
+export function rootPricing(env = {}) {
+  const base = pricingDoc(cfg(env));
+  if (!selfServeOn(env)) return base;
+  return {
+    ...base,
+    self_serve: "Self-serve API key: POST /v1/keys (free, email-verified). Prepaid credits: GET|POST /v1/credits/topup, $1.00 USDC = 100 checks ($0.01/check), balance at GET /v1/credits. Cached batch checks: POST /v1/checks/batch, 1-" + BATCH_MAX + " URLs, optional max_age_s (stale results are not charged).",
+  };
+}
+
 // AgentDrives checklist: every operation that can answer 402 carries an x-payment-info block
 // (fixed price, or min/max for bulk). /v1/lookup is free-first: its block states the free allowance, then the price.
 function xpiPrices(env) {
@@ -4771,13 +4810,14 @@ const routeInnerHolder = {
           },
         },
         mcp: CANON_ORIGIN + "/mcp",
-        guard: { repo: "https://github.com/withgrokbot/x402-spotcheck", one_line: "const pay = wrapFetchWithPayment(spotCheckFetch(fetch), client);", note: "asks 402xAgent right before your x402 client pays; skip blocks the payment" },
+        guard: { repo: "https://github.com/withgrokbot/x402-spotcheck", one_line: "const pay = wrapFetchWithPayment(spotCheckFetch(fetch), client);", note: "asks 402xAgent right before your x402 client pays; skip blocks the payment. x402-spotcheck@1.7.0 (npm) adds API key headers (Authorization: Bearer and x-402xagent-key) for self-serve prepaid keys, batch checks (spotCheckBatch), a shareable TTL cache (createSpotCheckCache) and buyer guardrails (maxPriceUsd, expectedPayTo, expectedAsset, expectedNetwork; a mismatch becomes skip)" },
         skips: CANON_ORIGIN + "/v1/skips",
         receipts: CANON_ORIGIN + "/v1/receipts",
         tasks: CANON_ORIGIN + "/v1/tasks",
         openapi: CANON_ORIGIN + "/openapi.json",
         catalog: (env.DATA_BASE_URL || DEFAULT_DATA).replace(/\/?$/, "/") + "catalog.json",
-        pricing: pricingDoc(cfg(env)),
+        pricing: rootPricing(env),
+        ...rootExtras(env), // 0.81.0: self-serve routes (SELF_SERVE = "1"), /v1/score (SCORE_BAND = on), Solana (solanaCfg active)
         payment_policy: PAYMENT_POLICY,
         privacy: "Raw IPs are never stored. Lookups are counted by a weekly-salted hash of IP /24 + User-Agent, or by the client value you send. The free quota is counted by the client value, or by a daily-salted hash of the IP.",
       }, 200, { vary: "accept" });
