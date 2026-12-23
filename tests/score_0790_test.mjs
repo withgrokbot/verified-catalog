@@ -127,7 +127,7 @@ test("public view stays config-gated and default off; shadow serves nothing", ()
   assert.equal(S.scoreRecordOn({ SCORE_BAND: "shadow" }), true);
   assert.equal(S.scoreServeOn({ SCORE_BAND: "on" }), true);
   const toml = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "worker", "wrangler.toml"), "utf8");
-  assert.match(toml, /^SCORE_BAND = "shadow"/m, "this PR changes no flag");
+  assert.match(toml, /^SCORE_BAND = "on"/m, "SCORE_BAND = on since 2026-12-23 (owner-approved)");
   assert.ok(!/^SCORE_HOLD\s*=/m.test(toml));
 });
 

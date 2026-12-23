@@ -61,10 +61,9 @@ test("version is 0.77.1; SCORE_BAND is shadow in wrangler.toml (owner-approved 7
   assert.equal(S.scoreServeOn({ SCORE_BAND: "shadow" }), false); assert.equal(S.scoreRecordOn({ SCORE_BAND: "shadow" }), true);
   assert.equal(S.scoreRecordOn({}), false); assert.equal(S.scoreServeOn({ SCORE_BAND: "on" }), true);
   const toml = readFileSync(join(ROOT, "worker", "wrangler.toml"), "utf8");
-  assert.match(toml, /^SCORE_BAND\s*=\s*"shadow"/m);
+  assert.match(toml, /^SCORE_BAND\s*=\s*"on"/m);  // SCORE_BAND = "on" since 2026-12-23 (owner-approved)
   assert.match(toml, /^SCORE_ORIGIN_FROM\s*=\s*"20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z"/m);
-  assert.doesNotMatch(toml, /^SCORE_BAND\s*=\s*"on"/m);
-  for (const line of toml.split("\n")) if (/SCORE_ROLLUP/.test(line)) assert.ok(line.trim().startsWith("#"), "rollup batch stays at the code default: " + line);
+    for (const line of toml.split("\n")) if (/SCORE_ROLLUP/.test(line)) assert.ok(line.trim().startsWith("#"), "rollup batch stays at the code default: " + line);
 });
 
 test("migration 0034 is additive and creates endpoint_score_daily with both bands, keyed by (day, url)", () => {

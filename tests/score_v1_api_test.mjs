@@ -116,8 +116,7 @@ test("pure helpers: computeLatencyStats and computePriceStability handle empty, 
 
 test("flag off / shadow: GET /v1/score returns 404 and wrangler.toml keeps SCORE_BAND=shadow by default", async () => {
   const toml = readFileSync(join(ROOT, "worker", "wrangler.toml"), "utf8");
-  assert.match(toml, /^SCORE_BAND\s*=\s*"shadow"/m);
-  assert.doesNotMatch(toml, /^SCORE_BAND\s*=\s*"on"/m);
+  assert.match(toml, /^SCORE_BAND\s*=\s*"on"/m);  // SCORE_BAND = "on" since 2026-12-23 (owner-approved); off/shadow modes still 404 below
 
   const db = d1();
   for (const mode of [undefined, "off", "shadow"]) {

@@ -179,7 +179,7 @@ RECEIPT_GROUP_PROBE = "25"
 # SCORE_PROBE_CAP, SCORE_PROBE_BATCH, SCORE_PROBE_SKIP_P, SCORE_PROBE_JITTER_MS, SCORE_PROBE_MIN_GAP_H, SCORE_DEMAND_DAYS, SCORE_PROBE_UAS.
 SCORE_PROBES = "1"
 SCORE_DEMAND = "1"
-SCORE_BAND = "shadow"  # 7-day hidden score test, owner-approved 2026-11-17; records only, nothing served
+SCORE_BAND = "on"  # public score on 2026-12-23 (owner-approved): serves GET /v1/score, /score-rules.json, discover bands and MCP safe_to_pay
 SCORE_ORIGIN_FROM = "2026-11-17T19:34:29Z"  # deploy time; earlier unstamped cron rows stop counting
 # 0.78.0 settlement matching (src/settle.js, migration 0035): record-only on the */20 trigger, nothing served. NOT set = off
 # (no D1 read, no RPC call). Turning it on needs migration 0035 applied remotely and the owner's OK.
