@@ -16,6 +16,7 @@
 // Watchtower says "Regular re-probes", not hourly: next_probe_at = last probe + 1 h (watch.js:77, :291), but a */20 tick
 // probes at most WATCH_BATCH_DEFAULT = 100 due watches (watch.js:21, :318-319) while WATCH_MAX_DEFAULT = 500 (watch.js:15).
 import { HOME_CSS, OG_IMAGE, OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT } from "./home.js";
+import { selfServePricingRows, scorePricingRow } from "./selfserve-docs.js";
 
 const LOGO = "/brand/logo-light.png";
 const GH_REPO = "https://github.com/withgrokbot/verified-catalog";
@@ -49,6 +50,8 @@ export function pricingRows(p) {
     { id: "hosted", name: "Hosted Mode", price: `${n(p.hostedFree)} free`, unit: `then ${usd(p.hostedStdAtomic)}; ${usd(p.hostedVolAtomic)} past ${n(p.hostedVolAfter)}/month`, free: `${n(p.hostedFree)} free hosted checks, once`,
       terms: `Integrator keys for routers and wallets, by arrangement. ${n(p.hostedFree)} free hosted checks per integrator, then ${usd(p.hostedStdAtomic)} per check; each billable check after the first ${n(p.hostedVolAfter)} in a UTC calendar month is ${usd(p.hostedVolAtomic)}. Covers the check and Payment Status; usage tracked; billed monthly by arrangement.`,
       href: "/docs/hosted", link: "Integrator keys" },
+    ...(p.selfServe ? selfServePricingRows() : []),
+    ...(p.score ? [scorePricingRow()] : []),
     // 0.58.6: the audit layer (x402-spotcheck/audit), the seventh product: free, open source, runs in the buyer's agent
     { id: "audit-layer", name: "Audit layer", price: "Free", unit: "open source (MIT)", free: "Runs in your agent",
       terms: "x402-spotcheck/audit: a per-call ceiling and a daily budget, a wallet deny list and a hash-chained audit ledger, applied inside your agent before a payment is signed. Not a paid check: it never sees your keys and these steps make no network calls.",
