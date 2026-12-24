@@ -3127,11 +3127,22 @@ export function rootExtras(env = {}) {
   }
   return out;
 }
+// with SELF_SERVE = "1", pricing.then and pricing.metered name both ways to pay after the free quota:
+// $0.01/check self-serve prepaid credits and the $0.02 per-call x402 paywall. Solana is named for the x402 option
+// only when solanaCfg(env) is active and lists the spot-check route (the only route that accepts Solana).
 export function rootPricing(env = {}) {
   const base = pricingDoc(cfg(env));
   if (!selfServeOn(env)) return base;
+  const svm = solanaCfg(env);
+  const solSpot = !!(svm && svm.routes.includes("/v1/products/endpoint-spot-check"));
+  const prepaid = "self-serve prepaid credits at $0.01/check (POST /v1/keys for a free email-verified API key, then GET|POST /v1/credits/topup, $1.00 USDC = 100 checks)";
+  const then = "After the free quota, either " + prepaid + ", or the per-call x402 paywall: " + (solSpot ? base.then.replace(" USDC on Base (eip155:8453)", " USDC on Base (eip155:8453) or " + svm.label) : base.then);
+  const meteredNeedle = "then $0.02 USDC a check.";
+  const metered = base.metered.replace(meteredNeedle, "then either $0.02 USDC a check via x402 on Base" + (solSpot ? " or " + svm.label : "") + ", or " + prepaid + ".");
   return {
     ...base,
+    then,
+    metered,
     self_serve: "Self-serve API key: POST /v1/keys (free, email-verified). Prepaid credits: GET|POST /v1/credits/topup, $1.00 USDC = 100 checks ($0.01/check), balance at GET /v1/credits. Cached batch checks: POST /v1/checks/batch, 1-" + BATCH_MAX + " URLs, optional max_age_s (stale results are not charged).",
   };
 }
@@ -3166,6 +3177,10 @@ export function openapi(origin, env = {}) {
   if (selfServeOn(env)) doc.components = { ...(doc.components || {}), securitySchemes: { ...((doc.components || {}).securitySchemes || {}), ...SELFSERVE_OPENAPI_COMPONENTS.securitySchemes }, schemas: { ...((doc.components || {}).schemas || {}), ...SELFSERVE_OPENAPI_COMPONENTS.schemas } };
   return doc;
 }
+// when SELF_SERVE = "1" (the switch that serves the self-serve routes and lists them in this document),
+// info.description opens with the self-serve prepaid option next to the free quota and the per-call x402 price.
+export const OPENAPI_SELFSERVE_LEAD =
+  "Self-serve prepaid checks: get a free email-verified API key with POST /v1/keys, then buy prepaid check credits with GET|POST /v1/credits/topup ($1.00 USDC = 100 checks, $0.01/check; balance at GET /v1/credits) and run cached batch checks with POST /v1/checks/batch (1-" + BATCH_MAX + " URLs, optional max_age_s). This sits alongside the 5 free checks per client per UTC day and the $0.02 USDC per-call x402 option. ";
 function openapiBase(origin, env = {}) {
   const c = cfg(env);
   return {
@@ -3176,6 +3191,7 @@ function openapiBase(origin, env = {}) {
       contact: { url: "https://github.com/withgrokbot/verified-catalog/issues" },
       "x-guidance": `Ask GET /v1/lookup?task=<task>&max_price=<usd> (task names: /v1/tasks). ${c.freePerDay} free calls per client per UTC day, then the same path answers 402; /v1/lookup/paid is the always-paid twin ($${c.priceUsd} USDC on Base via x402) with identical results. Products: GET /v1/products/overnight-cos-pack ($9 USDC); GET /v1/products/endpoint-spot-check (5 free/day (25 per network) then $0.02 USDC a check, x402 probe that blocks private, loopback and link-local addresses on every redirect hop). Free MCP: POST /mcp.`,
       description:
+        (selfServeOn(env) ? OPENAPI_SELFSERVE_LEAD : "") +
         `Start free: GET ${FREE_CHECK_URL} (5 free checks per client per UTC day (at most 25 per network); free dry runs with &mode=dry-run). Real example: GET ${FREE_CHECK_EXAMPLE_URL} -> ${JSON.stringify(FREE_CHECK_EXAMPLE)}. Prior checks: ${PRIOR_CHECKS}. Then, only for the full payment terms: the paid check (HTTP 402, $0.02 USDC on Base via x402). ` +
         `Also: is an x402 endpoint reliable for task X at price <= Y? Facts from our own paid calls: receipts with settlement tx, delivered yes/no and a known-answer pass/fail. Pricing: ${c.freePerDay} free lookups per client per UTC day, then HTTP 402 with an x402 payment requirement of $${c.priceUsd} USDC on Base per lookup. ${PAYMENT_POLICY} Not investment advice; we hold no customer funds.`,
     },
