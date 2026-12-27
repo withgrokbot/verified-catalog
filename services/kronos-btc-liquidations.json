@@ -32,7 +32,7 @@
   "quality_test": null,
   "paid_receipts": 9,
   "latest": {
-    "checked_at": "2026-12-26T18:49:54Z",
+    "checked_at": "2026-12-27T18:51:13Z",
     "mode": "dry-run",
     "reachable": true,
     "http_status": 402,
@@ -48,17 +48,17 @@
     "payment_refused_reason": null,
     "error": null,
     "quality": null,
-    "raw_log": "results/raw/20261226T184953Z/kronos-btc-liquidations.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261226T184953Z/kronos-btc-liquidations.json"
+    "raw_log": "results/raw/20261227T185112Z/kronos-btc-liquidations.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261227T185112Z/kronos-btc-liquidations.json"
   },
   "history_summary": {
-    "checks": 89,
-    "reachable": 89,
-    "x402_challenge_ok": 89,
+    "checks": 90,
+    "reachable": 90,
+    "x402_challenge_ok": 90,
     "paid_checks": 9,
     "first_checked": "2026-10-06T17:58:46Z",
-    "last_checked": "2026-12-26T18:49:54Z",
-    "days_observed": 79,
+    "last_checked": "2026-12-27T18:51:13Z",
+    "days_observed": 80,
     "first_seen": "2026-10-06T17:58:46Z"
   }
 }

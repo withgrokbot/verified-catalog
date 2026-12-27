@@ -34,11 +34,11 @@
   "quality_test": null,
   "paid_receipts": 0,
   "latest": {
-    "checked_at": "2026-12-26T18:49:55Z",
+    "checked_at": "2026-12-27T18:51:14Z",
     "mode": "dry-run",
     "reachable": true,
     "http_status": 403,
-    "latency_ms": 92,
+    "latency_ms": 62,
     "x402_challenge": false,
     "x402_version": null,
     "advertised_price_usd": "0.003",
@@ -50,17 +50,17 @@
     "payment_refused_reason": null,
     "error": null,
     "quality": null,
-    "raw_log": "results/raw/20261226T184953Z/greyridge-total-supply.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261226T184953Z/greyridge-total-supply.json"
+    "raw_log": "results/raw/20261227T185112Z/greyridge-total-supply.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261227T185112Z/greyridge-total-supply.json"
   },
   "history_summary": {
-    "checks": 64,
-    "reachable": 64,
+    "checks": 65,
+    "reachable": 65,
     "x402_challenge_ok": 19,
     "paid_checks": 0,
     "first_checked": "2026-10-27T14:53:17Z",
-    "last_checked": "2026-12-26T18:49:55Z",
-    "days_observed": 58,
+    "last_checked": "2026-12-27T18:51:14Z",
+    "days_observed": 59,
     "first_seen": "2026-10-27T14:53:17Z"
   }
 }
