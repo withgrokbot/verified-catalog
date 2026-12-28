@@ -32,11 +32,11 @@
   "quality_test": null,
   "paid_receipts": 9,
   "latest": {
-    "checked_at": "2026-12-27T18:51:14Z",
+    "checked_at": "2026-12-28T23:47:46Z",
     "mode": "dry-run",
     "reachable": true,
     "http_status": 402,
-    "latency_ms": 588,
+    "latency_ms": 583,
     "x402_challenge": true,
     "x402_version": 2,
     "advertised_price_usd": "0.002",
@@ -48,17 +48,17 @@
     "payment_refused_reason": null,
     "error": null,
     "quality": null,
-    "raw_log": "results/raw/20261227T185112Z/hyperextend-btc-candles.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261227T185112Z/hyperextend-btc-candles.json"
+    "raw_log": "results/raw/20261228T234744Z/hyperextend-btc-candles.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261228T234744Z/hyperextend-btc-candles.json"
   },
   "history_summary": {
-    "checks": 90,
-    "reachable": 90,
-    "x402_challenge_ok": 90,
+    "checks": 91,
+    "reachable": 91,
+    "x402_challenge_ok": 91,
     "paid_checks": 9,
     "first_checked": "2026-10-06T17:58:49Z",
-    "last_checked": "2026-12-27T18:51:14Z",
-    "days_observed": 80,
+    "last_checked": "2026-12-28T23:47:46Z",
+    "days_observed": 81,
     "first_seen": "2026-10-06T17:58:49Z"
   }
 }
