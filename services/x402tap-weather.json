@@ -38,11 +38,11 @@
   },
   "paid_receipts": 4,
   "latest": {
-    "checked_at": "2026-12-30T23:47:13Z",
+    "checked_at": "2026-12-31T20:54:25Z",
     "mode": "dry-run",
     "reachable": true,
     "http_status": 402,
-    "latency_ms": 271,
+    "latency_ms": 104,
     "x402_challenge": true,
     "x402_version": 2,
     "advertised_price_usd": "0.001",
@@ -54,17 +54,17 @@
     "payment_refused_reason": null,
     "error": null,
     "quality": null,
-    "raw_log": "results/raw/20261230T234713Z/x402tap-weather.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261230T234713Z/x402tap-weather.json"
+    "raw_log": "results/raw/20261231T205424Z/x402tap-weather.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261231T205424Z/x402tap-weather.json"
   },
   "history_summary": {
-    "checks": 104,
-    "reachable": 104,
-    "x402_challenge_ok": 104,
+    "checks": 105,
+    "reachable": 105,
+    "x402_challenge_ok": 105,
     "paid_checks": 4,
     "first_checked": "2026-09-30T01:01:51Z",
-    "last_checked": "2026-12-30T23:47:13Z",
-    "days_observed": 89,
+    "last_checked": "2026-12-31T20:54:25Z",
+    "days_observed": 90,
     "first_seen": "2026-09-30T01:01:51Z"
   }
 }
