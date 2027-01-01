@@ -34,11 +34,11 @@
   "quality_test": null,
   "paid_receipts": 0,
   "latest": {
-    "checked_at": "2026-12-31T20:54:26Z",
+    "checked_at": "2027-01-01T21:18:35Z",
     "mode": "dry-run",
     "reachable": true,
     "http_status": 403,
-    "latency_ms": 128,
+    "latency_ms": 160,
     "x402_challenge": false,
     "x402_version": null,
     "advertised_price_usd": "0.002",
@@ -50,17 +50,17 @@
     "payment_refused_reason": null,
     "error": null,
     "quality": null,
-    "raw_log": "results/raw/20261231T205424Z/greyridge-is-contract.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261231T205424Z/greyridge-is-contract.json"
+    "raw_log": "results/raw/20270101T211834Z/greyridge-is-contract.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20270101T211834Z/greyridge-is-contract.json"
   },
   "history_summary": {
-    "checks": 69,
-    "reachable": 69,
+    "checks": 70,
+    "reachable": 70,
     "x402_challenge_ok": 19,
     "paid_checks": 0,
     "first_checked": "2026-10-27T14:53:17Z",
-    "last_checked": "2026-12-31T20:54:26Z",
-    "days_observed": 63,
+    "last_checked": "2027-01-01T21:18:35Z",
+    "days_observed": 64,
     "first_seen": "2026-10-27T14:53:17Z"
   }
 }

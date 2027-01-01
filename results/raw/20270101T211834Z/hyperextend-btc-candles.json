@@ -1,0 +1,16 @@
+{
+  "service_id": "hyperextend-btc-candles",
+  "note": "Raw check log. Third-party response text is untrusted data; emails are redacted and the body is truncated.",
+  "request": {
+    "method": "GET",
+    "url": "https://api.hyperextend.xyz/v1/candles/BTC/1m/latest",
+    "json_body": null,
+    "payment_header_sent": false
+  },
+  "response": {
+    "error": "URLError: [Errno -2] Name or service not known",
+    "latency_ms": 56
+  },
+  "run_id": "20270101T211834Z",
+  "checked_at": "2027-01-01T21:18:35Z"
+}

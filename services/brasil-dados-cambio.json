@@ -35,11 +35,11 @@
   },
   "paid_receipts": 12,
   "latest": {
-    "checked_at": "2026-12-31T20:54:25Z",
+    "checked_at": "2027-01-01T21:18:35Z",
     "mode": "dry-run",
     "reachable": true,
     "http_status": 402,
-    "latency_ms": 216,
+    "latency_ms": 161,
     "x402_challenge": true,
     "x402_version": 2,
     "advertised_price_usd": "0.002",
@@ -51,17 +51,17 @@
     "payment_refused_reason": null,
     "error": null,
     "quality": null,
-    "raw_log": "results/raw/20261231T205424Z/brasil-dados-cambio.json",
-    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20261231T205424Z/brasil-dados-cambio.json"
+    "raw_log": "results/raw/20270101T211834Z/brasil-dados-cambio.json",
+    "raw_log_url": "https://withgrokbot.github.io/verified-catalog/results/raw/20270101T211834Z/brasil-dados-cambio.json"
   },
   "history_summary": {
-    "checks": 106,
-    "reachable": 106,
-    "x402_challenge_ok": 106,
+    "checks": 107,
+    "reachable": 107,
+    "x402_challenge_ok": 107,
     "paid_checks": 12,
     "first_checked": "2026-09-30T01:01:51Z",
-    "last_checked": "2026-12-31T20:54:25Z",
-    "days_observed": 90,
+    "last_checked": "2027-01-01T21:18:35Z",
+    "days_observed": 91,
     "first_seen": "2026-09-30T01:01:51Z"
   }
 }
